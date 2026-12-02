@@ -1,0 +1,4 @@
+service vendor.memtrack-pbam00 /vendor/bin/hw/android.hardware.memtrack-service.pbam00
+    class hal
+    user system
+    group graphics

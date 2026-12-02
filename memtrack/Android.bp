@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
+cc_binary {
+    name: "android.hardware.memtrack-service.pbam00",
+    vendor: true,
+    relative_install_path: "hw",
+    srcs: ["service.cpp"],
+    shared_libs: ["libbase", "libbinder_ndk", "libhardware", "android.hardware.memtrack-V1-ndk"],
+    init_rc: ["memtrack.rc"],
+    vintf_fragments: ["memtrack.xml"],
+    cflags: ["-Wall", "-Werror"],
+}
