@@ -1,0 +1,5 @@
+# QRTR control-port discovery for A5's SMD modem/ADSP transport.
+service vendor.pbam00-qrtr /vendor/bin/qrtr-ns -f
+    class core
+    user root
+    group root system

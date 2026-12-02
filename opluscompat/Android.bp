@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
+cc_library_shared {
+    name: "libpbam00_oplus_base_compat",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["base_compat.cpp"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}

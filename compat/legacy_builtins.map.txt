@@ -1,0 +1,6 @@
+LIBC_PRIVATE {
+    global:
+        __aeabi_*;
+    local:
+        *;
+};

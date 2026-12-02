@@ -1,0 +1,42 @@
+package {
+    default_applicable_licenses: ["pbam00_qmi_qrtr_license"],
+}
+
+license {
+    name: "pbam00_qmi_qrtr_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-BSD-3-Clause", "SPDX-license-identifier-Apache-2.0"],
+    license_text: ["LICENSE", "nameserver/LICENSE"],
+}
+
+cc_library_shared {
+    name: "libpbam00_qmi_qrtr",
+    vendor: true,
+    compile_multilib: "both",
+    srcs: ["adapter.c", "qcci_xport_qrtr.c"],
+    cflags: ["-Wno-self-assign", "-Wno-unused-parameter"],
+    shared_libs: ["liblog", "libdl"],
+    stl: "none",
+}
+
+cc_binary {
+    name: "pbam00_qrtr_ns",
+    stem: "qrtr-ns",
+    vendor: true,
+    srcs: ["nameserver/ns.c", "nameserver/map.c", "nameserver/hash.c",
+           "nameserver/waiter.c", "nameserver/util.c"],
+    local_include_dirs: ["nameserver"],
+    init_rc: ["pbam00-qrtr.rc"],
+    cflags: ["-Wno-unused-parameter", "-Wno-sign-compare"],
+    stl: "none",
+}
+
+cc_library_shared {
+    name: "libpbam00_qmi_csi_qrtr",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["csi_adapter.c", "qcsi_xport_qrtr.c"],
+    cflags: ["-Wno-self-assign", "-Wno-unused-parameter"],
+    shared_libs: ["liblog", "libdl"],
+    stl: "none",
+}

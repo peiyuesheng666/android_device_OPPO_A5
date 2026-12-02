@@ -1,0 +1,25 @@
+// A5-only legacy camera IServiceManager wire protocol adapter.
+cc_library_shared {
+    name: "libpbam00_camera_binder_global",
+    vendor: true,
+    compile_multilib: "32",
+    relative_install_path: "pbam00-camera",
+    stl: "none",
+    srcs: ["service_manager.c"],
+    shared_libs: ["libdl", "liblog"],
+    cflags: ["-Wall", "-Wextra", "-Werror", "-DPBAM00_CAMERA_BINDER_LIBRARY=\"libpbam00_camera_legacy_binder.so\"", "-DPBAM00_CAMERA_BINDER_TRANSLATE_DEFAULT=1"],
+    // RTLD_GLOBAL alone does not put a library in Android's relocation
+    // global group. Scope this library to the private camera namespace.
+    ldflags: ["-Wl,-z,global"],
+}
+
+cc_library_shared {
+    name: "libpbam00_camera_algo",
+    vendor: true,
+    compile_multilib: "32",
+    stl: "none",
+    srcs: ["algo_bridge.c", "algo_entry.S"],
+    shared_libs: ["libdl", "liblog"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
+

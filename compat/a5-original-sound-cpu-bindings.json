@@ -1,0 +1,114 @@
+{
+  "source_template_sha256": "3996f6813758d2000d996bf9b8083aab114abfb8325a4c50efccd0c7c84fd156",
+  "scope": "the 27 original real sound CPU bindings retained before the two Q6 BE proxy additions",
+  "bindings": [
+    {
+      "name": "msm-dai-q6-auxpcm.1",
+      "node": "/soc/qcom,msm-pri-auxpcm"
+    },
+    {
+      "name": "msm-dai-q6-mi2s.0",
+      "node": "/soc/qcom,msm-dai-mi2s/qcom,msm-dai-q6-mi2s-prim"
+    },
+    {
+      "name": "msm-dai-q6-mi2s.1",
+      "node": "/soc/qcom,msm-dai-mi2s/qcom,msm-dai-q6-mi2s-sec"
+    },
+    {
+      "name": "msm-dai-q6-mi2s.2",
+      "node": "/soc/qcom,msm-dai-mi2s/qcom,msm-dai-q6-mi2s-tert"
+    },
+    {
+      "name": "msm-dai-q6-mi2s.3",
+      "node": "/soc/qcom,msm-dai-mi2s/qcom,msm-dai-q6-mi2s-quat"
+    },
+    {
+      "name": "msm-dai-q6-mi2s.4",
+      "node": "/soc/qcom,msm-dai-mi2s/qcom,msm-dai-q6-mi2s-quin"
+    },
+    {
+      "name": "msm-dai-q6-mi2s.6",
+      "node": "/soc/qcom,msm-dai-mi2s/qcom,msm-dai-q6-mi2s-senary"
+    },
+    {
+      "name": "msm-dai-q6-dev.16384",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-sb-0-rx"
+    },
+    {
+      "name": "msmdai-q6-dev.16385",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-sb-0-tx"
+    },
+    {
+      "name": "msm-dai-q6-dev.16386",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-sb-1-rx"
+    },
+    {
+      "name": "msm-dai-q6-dev.16387",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-sb-1-tx"
+    },
+    {
+      "name": "msm-dai-q6-dev.16390",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-sb-3-rx"
+    },
+    {
+      "name": "msm-dai-q6-dev.16391",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-sb-3-tx"
+    },
+    {
+      "name": "msm-dai-q6-dev.16392",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-sb-4-rx"
+    },
+    {
+      "name": "msm-dai-q6-dev.16393",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-sb-4-tx"
+    },
+    {
+      "name": "msm-dai-q6-dev.12288",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-bt-sco-rx"
+    },
+    {
+      "name": "msm-dai-q6-dev.12289",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-bt-sco-tx"
+    },
+    {
+      "name": "msm-dai-q6-dev.12292",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-int-fm-rx"
+    },
+    {
+      "name": "msm-dai-q6-dev.12293",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-int-fm-tx"
+    },
+    {
+      "name": "msm-dai-q6-dev.224",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-be-afe-pcm-rx"
+    },
+    {
+      "name": "msm-dai-q6-dev.225",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-be-afe-pcm-tx"
+    },
+    {
+      "name": "msm-dai-q6-dev.241",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-afe-proxy-rx"
+    },
+    {
+      "name": "msm-dai-q6-dev.240",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-afe-proxy-tx"
+    },
+    {
+      "name": "msm-dai-q6-dev.32771",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-incall-record-rx"
+    },
+    {
+      "name": "msm-dai-q6-dev.32772",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-incall-record-tx"
+    },
+    {
+      "name": "msm-dai-q6-dev.32773",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-incall-music-rx"
+    },
+    {
+      "name": "msm-dai-q6-dev.32770",
+      "node": "/soc/qcom,msm-dai-q6/qcom,msm-dai-q6-incall-music-2-rx"
+    }
+  ]
+}

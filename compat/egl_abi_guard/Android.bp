@@ -1,0 +1,12 @@
+// Preserve Android's reserved x18 across the genuine A.35 hardware driver ABI.
+cc_library_shared {
+    name: "pbam00_libGLES_abi_guard",
+    stem: "libGLES_adreno",
+    vendor: true,
+    compile_multilib: "64",
+    relative_install_path: "egl",
+    srcs: ["guard.c", "guard_call.S"],
+    cflags: ["-ffixed-x18", "-fvisibility=hidden", "-Wall", "-Wextra"],
+    header_libs: ["gl_headers"],
+    shared_libs: ["libdl", "liblog"],
+}

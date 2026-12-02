@@ -1,0 +1,56 @@
+cc_library_shared {
+    name: "libpbam00_perfrelease",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["perf_release.cpp"],
+    shared_libs: ["vendor.qti.hardware.perf@1.0", "libhidlbase", "libutils"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
+
+cc_library_shared {
+    name: "libpbam00_legacybase",
+    vendor: true,
+    srcs: ["legacy_base.cpp"],
+    shared_libs: ["libbase"],
+}
+
+cc_library_shared {
+    name: "libpbam00_legacyui",
+    vendor: true,
+    srcs: ["legacy_ui.cpp"],
+    shared_libs: ["libui", "libutils"],
+}
+
+cc_library_shared {
+    name: "libpbam00_legacybuiltins",
+    vendor: true,
+    compile_multilib: "32",
+    stl: "none",
+    whole_static_libs: ["libclang_rt.builtins-exported"],
+    shared_libs: ["libm"],
+    version_script: "legacy_builtins.map.txt",
+}
+
+cc_library_shared {
+    name: "libpbam00_legacyaudio20",
+    vendor: true,
+    srcs: ["audio20/HidlUtils.cpp"],
+    local_include_dirs: ["audio20/include"],
+    shared_libs: ["android.hardware.audio.common@2.0", "libhidlbase"],
+    header_libs: ["libcutils_headers"],
+}
+
+cc_library_shared {
+    name: "libpbam00_legacyfifo",
+    vendor: true,
+    srcs: ["legacy_fifo.cpp"],
+    shared_libs: ["libaudioutils"],
+    header_libs: ["libaudioutils_headers"],
+}
+
+cc_library_shared {
+    name: "libpbam00_legacyhidl",
+    vendor: true,
+    srcs: ["legacy_hidl.cpp"],
+    shared_libs: ["android.hardware.gnss@1.0", "android.hardware.wifi@1.0", "libhidlbase", "libutils"],
+}

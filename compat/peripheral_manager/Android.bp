@@ -1,0 +1,33 @@
+// A5 adaptation of the referenced Qualcomm peripheral-manager implementation.
+cc_defaults {
+    name: "pbam00_peripheral_defaults",
+    vendor: true,
+    local_include_dirs: [".", "libpmclient", "pm-server", "subsystem-request", "qmi_headers"],
+    cflags: ["-Wall", "-Wextra", "-Wno-unused-parameter", "-DDO_NOT_CHECK_MANUAL_BINDER_INTERFACES", "-DPER_MGR_SUPPORTED"],
+    shared_libs: ["libbinder", "libutils", "libcutils", "liblog"],
+}
+
+cc_library_shared {
+    name: "pbam00_peripheral_client",
+    stem: "libperipheral_client",
+    defaults: ["pbam00_peripheral_defaults"],
+    compile_multilib: "both",
+    srcs: ["libpmclient/IPeripheralManager.cpp", "libpmclient/PeripheralManagerClient.cpp"],
+    arch: {
+        arm64: { shared_libs: ["pbam00_lib64_libmdmdetect_so"] },
+        arm: { shared_libs: ["pbam00_lib_libmdmdetect_so"] },
+    },
+}
+
+cc_binary {
+    name: "pbam00_peripheral_service",
+    stem: "pm-service",
+    defaults: ["pbam00_peripheral_defaults"],
+    compile_multilib: "64",
+    srcs: ["pm-server/PeripheralManagerServer.cpp", "pm-server/Client.cpp", "pm-server/Peripheral.cpp", "subsystem-request/subsystem_request_v01.c"],
+    shared_libs: [
+        "pbam00_peripheral_client", "pbam00_lib64_libmdmdetect_so",
+        "pbam00_lib64_libqmi_cci_so", "pbam00_lib64_libqmi_csi_so",
+        "pbam00_lib64_libqmi_common_so_so", "pbam00_lib64_libqmi_encdec_so",
+    ],
+}

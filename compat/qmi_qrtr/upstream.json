@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/qualcomm/qmi-framework",
+  "commit": "9cd3155405e5985e8e06071c998ed1c650fdde60",
+  "files": {
+    "qcci_xport_qrtr.c": "f15f638903f5d8943c6ae7e12ab8966a2aaf40150c2e91f6aaf79dfd67d5b643",
+    "qcsi_xport_qrtr.c": "db036900239056930123074536b669529f9b56b743ae45e1fa5e2885e6525e05",
+    "qmi_common.h": "00a268ab48e4c8f8c7a4823fe3d8118d76fa4de0166d08b38d7db9726bd121ec",
+    "LICENSE": "86d341de6e03762e66a3d4e7b849b57fbd91b706bc871e7f5da775ad084a157b"
+  },
+  "scope": "QRTR transport only; original A.35 QMI CCI core and external API remain installed."
+}

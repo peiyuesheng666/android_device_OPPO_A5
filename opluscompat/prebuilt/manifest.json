@@ -1,0 +1,140 @@
+[
+  {
+    "path": "lib64/a5_oplus_v12/android.frameworks.sensorservice-V1-ndk.so",
+    "sha256": "9ddd1cf88e03c383b109de6a2df6064dbde7cb49d377d674f6f192b90914461c",
+    "bytes": 154120,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\android.frameworks.sensorservice-V1-ndk.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/android.frameworks.sensorservice@1.0.so",
+    "sha256": "ae66dc376cb1a6acfa5aabde8ea7364fc6a01880d21bd4f4cf5a5e49dc16be1f",
+    "bytes": 314144,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\android.frameworks.sensorservice@1.0.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/android.frameworks.stats-V1-ndk.so",
+    "sha256": "ed3d60a24f664f0464caa580279b098b9fd9a0b8acf0333e975aa33bd0bf349d",
+    "bytes": 73912,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\android.frameworks.stats-V1-ndk.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/android.hardware.sensors-V3-ndk.so",
+    "sha256": "2b92c1509acd599a5dc884a8c525a8328225babb75fb757954295fd0f565af83",
+    "bytes": 152680,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\android.hardware.sensors-V3-ndk.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/libGaiaClient_vnd.so",
+    "sha256": "cc262d5d7d6f34c95f15a63a1c3702b61d323cf32e1d372a02a2373c1586c5f3",
+    "bytes": 71480,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\libGaiaClient_vnd.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/libjsoncpp.so",
+    "sha256": "7002cf091c0951f5460db13afa2f90f208c749adce94644851c940657425bce2",
+    "bytes": 227128,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\libjsoncpp.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/libosenseaidlhalclient.so",
+    "sha256": "6842024574ee42a5e073a439eff355b42863b11345c672425d3ba6d0825730fd",
+    "bytes": 73496,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\libosenseaidlhalclient.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/libsensorndkbridge.so",
+    "sha256": "89dc757564543e9f82d261a510c7ebf6db322ac5088e613a330e82b9a670cb8f",
+    "bytes": 142944,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\libsensorndkbridge.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/vendor.oplus.hardware.charger-V12-ndk.so",
+    "sha256": "e78db5464453b05ab3f6f95f47d54b97431cf17ed789d667e5b52a6909b0f417",
+    "bytes": 240032,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\vendor.oplus.hardware.charger-V12-ndk.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/vendor.oplus.hardware.olc2-V3-ndk.so",
+    "sha256": "0efab433ebe353cab2d56c80be9f36b72fb1f7923ac1265e85d73b8ef15faa5d",
+    "bytes": 153952,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\vendor.oplus.hardware.olc2-V3-ndk.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/vendor.oplus.hardware.osense.client-V1-ndk.so",
+    "sha256": "ad6a2e694072e34093c6f7d4b96a30a00aa57e535c056eeef791cefd8637ad94",
+    "bytes": 145312,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\vendor.oplus.hardware.osense.client-V1-ndk.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/vendor.oplus.hardware.stability.oplus_project-V3-ndk.so",
+    "sha256": "1172c6eff2252e823ccfe12f06f32c25d3e16d2439aba1b2c57ad5f2d6b26b94",
+    "bytes": 151216,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\vendor.oplus.hardware.stability.oplus_project-V3-ndk.so"
+  },
+  {
+    "path": "bin/hw/vendor.oplus.hardware.charger-V12-service",
+    "sha256": "cf3ae0762228094862bac49f3304795581a8150862dbb7bafbb9851f1af5d1ba",
+    "bytes": 1070720,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\charger-V12-service"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/android.hardware.common.fmq-V1-ndk.so",
+    "sha256": "450cb6f5758ff38d91867d61e03354816cd5af853c52245b3c3508a5c7efa7ea",
+    "bytes": 66960,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\android.hardware.common.fmq-V1-ndk.so"
+  },
+  {
+    "path": "lib64/a5_oplus_v12/android.hardware.common-V2-ndk.so",
+    "sha256": "25e964f86c809340b8823f71c222f4368c47870018041e68a6eb49cbb024d130",
+    "bytes": 68040,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\v12-linked\\lib64\\android.hardware.common-V2-ndk.so"
+  },
+  {
+    "path": "lib64/a5_oplus/vendor.oplus.hardware.charger-V1-ndk_platform.so",
+    "sha256": "afdc861d62ed17db316c232dfb975767eba68794756ba2fa9c4a69a75eecf56c",
+    "bytes": 155616,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\candidate\\1\\vendor\\odm\\lib64\\vendor.oplus.hardware.charger-V1-ndk_platform.so"
+  },
+  {
+    "path": "lib64/a5_oplus/vendor.oplus.hardware.osense.client-V1-ndk_platform.so",
+    "sha256": "043fe8f379e70c450e3aaf32781949f6977fb53b846d6f182875b3ae45c8b12f",
+    "bytes": 51208,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\candidate\\1\\vendor\\odm\\lib64\\vendor.oplus.hardware.osense.client-V1-ndk_platform.so"
+  },
+  {
+    "path": "lib64/a5_oplus/libosenseaidlhalclient.so",
+    "sha256": "e111b40015ab659f32adae84aa0ab2f28ee53dd57978e5970e68f5b0d7952cc1",
+    "bytes": 41720,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\candidate\\1\\vendor\\odm\\lib64\\libosenseaidlhalclient.so"
+  },
+  {
+    "path": "lib64/a5_oplus/vendor.oplus.hardware.stability.oplus_project-V1-ndk_platform.so",
+    "sha256": "a985c0cd12751399dcd351feb732dbb6308a6fe9863c7d795a7fbf3d6f386a09",
+    "bytes": 68656,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\candidate\\1\\vendor\\odm\\lib64\\vendor.oplus.hardware.stability.oplus_project-V1-ndk_platform.so"
+  },
+  {
+    "path": "lib64/libpbam00_oplus_base_compat.so",
+    "sha256": "2dd8797c75797baaa3012cd9832d4bb84caba5dec903c6e5f1785ea62a710da7",
+    "bytes": 8672,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\libpbam00_oplus_base_compat.so"
+  },
+  {
+    "path": "bin/hw/vendor.oplus.hardware.stability.oplus_project-V1-service",
+    "sha256": "9a0b78e5cc24e750b9b8ad70a3a40d77208289dcfe150a34bd030aaca87f97bc",
+    "bytes": 73664,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\native-linked\\vendor.oplus.hardware.stability.oplus_project-V1-service"
+  },
+  {
+    "path": "bin/hw/vendor.oplus.hardware.charger@1.0-service",
+    "sha256": "99ab956f0d1275800bea84a28244e10872b21f719d242cd9accec946435b677f",
+    "bytes": 406296,
+    "provenance": "E:\\OPPOA5UnlockBootLoader\\diagnostics\\c17-power-voltage-20261128\\native-linked\\vendor.oplus.hardware.charger@1.0-service"
+  },
+  {
+    "path": "lib64/a5_oplus/android.frameworks.sensorservice@1.0.so",
+    "sha256": "88113a28efec2fbf312f79ba4d40741bcb64069f16082bbabdae2222c3224e58",
+    "bytes": 223744,
+    "provenance": "C:\\MIO-KITCHEN-PYSIDE6-5.0.0-PREVIEW\\OPPOA5ColorOS17\\system\\system\\lib64\\android.frameworks.sensorservice@1.0.so"
+  }
+]

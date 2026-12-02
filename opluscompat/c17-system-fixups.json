@@ -1,0 +1,5 @@
+{
+  "camera_native_libraries": ["libCombineLutJni.so", "libCombineLut.so"],
+  "camera_native_destination": "my_product/app/OplusCamera/lib/arm64",
+  "power_profile_overlay_destination": "my_product/overlay/PowerProfileResOverlayPBAM00.apk"
+}

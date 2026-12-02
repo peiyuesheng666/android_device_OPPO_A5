@@ -1,0 +1,110 @@
+[
+  {
+    "path": "Android.mk",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/Android.mk",
+    "git_blob": "833843220098b51c2fdbf09b2c03aa088b180461",
+    "sha256": "4413c8da30de67c3455ffd9440f84eb37119c861c4cde5993e1f1b6fbace2b8e"
+  },
+  {
+    "path": "libpmclient/Android.mk",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/libpmclient/Android.mk",
+    "git_blob": "e124f2a3e5ebcdff393a8a11f5d98e7d476c207a",
+    "sha256": "381d7bc54c76bf11e8a852e4c5984cf10b4f6ec4a731ca67656651b6eea7ab5f"
+  },
+  {
+    "path": "libpmclient/IPeripheralManager.cpp",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/libpmclient/IPeripheralManager.cpp",
+    "git_blob": "3e54bafc7d83d08d929c49909af7e9ec2b2effbe",
+    "sha256": "4d9add0017e1cd79b047084a037a9a0ede8079eafcd73ad2020daa3b534e4b2d"
+  },
+  {
+    "path": "libpmclient/IPeripheralManager.h",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/libpmclient/IPeripheralManager.h",
+    "git_blob": "7597010c9c60d795ffefdf697ff9c59024bbe939",
+    "sha256": "34656bc76f63a9407dd91795dabc8265031aa226be58928bb50715f06b085853"
+  },
+  {
+    "path": "libpmclient/PeripheralManagerClient.cpp",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/libpmclient/PeripheralManagerClient.cpp",
+    "git_blob": "0bc4ccb9561b6204e3c17913c1fc9f5c47420ff4",
+    "sha256": "7e1290dfbfb70782330741be4e30aad1ce38a60800865a77ea58776f90744a9b"
+  },
+  {
+    "path": "libpmclient/PeripheralManagerClient.h",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/libpmclient/PeripheralManagerClient.h",
+    "git_blob": "3cb5556ec15fa43e0a3b3819f6718f24d6646a1a",
+    "sha256": "d3f79482c94846221d2573d27f678f2b390dd85a696ac7c5472d7f1ef8645ce2"
+  },
+  {
+    "path": "pm-app/Android.mk",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/pm-app/Android.mk",
+    "git_blob": "57b1a504a41738fa740bbfef599a49ece4a67cf2",
+    "sha256": "a25a2baf468d57ff5f70169edeabe210bc5756c3f45bd370fd324c9feb87cde6"
+  },
+  {
+    "path": "pm-app/pm-app.c",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/pm-app/pm-app.c",
+    "git_blob": "8f24df425cfc074fe0e40c624420d1739b115f3b",
+    "sha256": "9dda7a0012b313a4b014d66dd70ccfc27e54438ea8cd8db240939cf3d6ebb363"
+  },
+  {
+    "path": "pm-server/Android.mk",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/pm-server/Android.mk",
+    "git_blob": "5d9fd4957b03326df617bb1a7e4fe53decd2d87a",
+    "sha256": "45ea290b41d705f8b62721b085f2d73c501dbad7dcd95691a1e49d4836e1bd3b"
+  },
+  {
+    "path": "pm-server/Client.cpp",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/pm-server/Client.cpp",
+    "git_blob": "b3448162208c0ea8d50f346d1116e1e641c0a801",
+    "sha256": "aecade611b191a584c4436d5210401db584d5421b7bfc885fef5cfc89b37eff0"
+  },
+  {
+    "path": "pm-server/Client.h",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/pm-server/Client.h",
+    "git_blob": "26bd3808525b25eb44f3c1778c595e73e345ffd0",
+    "sha256": "10967bcfa63fe323f3ed0b11f88036fa0c4cec1025f8aa870b668dac19de5069"
+  },
+  {
+    "path": "pm-server/Peripheral.cpp",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/pm-server/Peripheral.cpp",
+    "git_blob": "9acf8b8fe0eea72644d4ace41d713cd967b16d10",
+    "sha256": "db0f366bb54fea0f030c65a97eed2ac5910d90ced85c054cc9e9be65e02fbd1c"
+  },
+  {
+    "path": "pm-server/Peripheral.h",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/pm-server/Peripheral.h",
+    "git_blob": "8dde589c863f606aa364e388c80612abfa5adf4e",
+    "sha256": "245d2066831bc6ae867926dfa605439308f2f450e96b17531a915d3edcc524cd"
+  },
+  {
+    "path": "pm-server/PeripheralManagerServer.cpp",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/pm-server/PeripheralManagerServer.cpp",
+    "git_blob": "c6684ccea31d6255508a3970c891800dd51dc237",
+    "sha256": "799ac19b6544b6b6b95832d9aa688e3721be0d816d08ef645c4ae9bbb51f35ac"
+  },
+  {
+    "path": "pm-server/PeripheralManagerServer.h",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/pm-server/PeripheralManagerServer.h",
+    "git_blob": "ce0e57391c352f3129d66324e772a5df0d00e1ef",
+    "sha256": "51bf29e997dec5dd43bea59114b633af724ced7359006d94e75e9f22b4cf65c0"
+  },
+  {
+    "path": "pm-service.h",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/pm-service.h",
+    "git_blob": "2d7b67e6b25130b9c59bffeeb82e608968e38625",
+    "sha256": "753515712a1beea68846f7f472ced7b55202e5b24cdcaa9f7a32328dd9b1e0c9"
+  },
+  {
+    "path": "subsystem-request/subsystem_request_v01.c",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/subsystem-request/subsystem_request_v01.c",
+    "git_blob": "b3e4fab9e50c58aa6dbdb0a82b61d4506a8b0b48",
+    "sha256": "beab5cd9c5e81071a6334a444b3ccb0836ac10e8ea825f5109748111ad34d552"
+  },
+  {
+    "path": "subsystem-request/subsystem_request_v01.h",
+    "source": "https://raw.githubusercontent.com/bcyj/android_tools_leeco_msm8996/master/peripheral-manager/subsystem-request/subsystem_request_v01.h",
+    "git_blob": "56615e99753c8f9ce21193278b038570bb21d98e",
+    "sha256": "b06fbf7c971a97a18cae40df4717860f0d2d206b78c50e3d7d9553aec3d660b3"
+  }
+]
