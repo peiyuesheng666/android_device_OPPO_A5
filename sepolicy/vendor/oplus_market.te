@@ -1,0 +1,3 @@
+# Read-only public device marketing identity, consumed by C17 Settings.
+vendor_public_prop(a5_oplus_market_prop)
+get_prop(domain, a5_oplus_market_prop)

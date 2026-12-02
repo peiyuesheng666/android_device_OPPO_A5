@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<exceptions>
+    <!-- Gallery2 targets API 28 and needs legacy storage access as well as
+         the media permissions split from it on current Android. User revocable. -->
+    <exception package="com.android.gallery3d">
+        <permission name="android.permission.READ_EXTERNAL_STORAGE" fixed="false" />
+        <permission name="android.permission.WRITE_EXTERNAL_STORAGE" fixed="false" />
+        <permission name="android.permission.READ_MEDIA_IMAGES" fixed="false" />
+        <permission name="android.permission.READ_MEDIA_VIDEO" fixed="false" />
+    </exception>
+</exceptions>

@@ -1,0 +1,32 @@
+# Android init disarms the kernel deadline only after framework boot completes.
+type vendor_sysfs_a5_bootguard, fs_type, sysfs_type;
+allow init vendor_sysfs_a5_bootguard:dir search;
+allow init vendor_sysfs_a5_bootguard:file { getattr open write };
+# vendor_init already receives sysfs_type write access from platform policy.
+
+# A.35 security services allocate the shared buffers registered with QSEE via
+# legacy ION. Keep access confined to these real hardware service domains.
+allow tee ion_device:chr_file rw_file_perms;
+allow hal_keymaster_qti ion_device:chr_file rw_file_perms;
+allow hal_gatekeeper_qti ion_device:chr_file rw_file_perms;
+
+# A.35 ACDB allocates calibration buffers through the legacy ION device.
+# Real audio initialization on PBAM00 is denied before allocation without this.
+allow hal_audio_default ion_device:chr_file rw_file_perms;
+
+# A.35 Adreno/Gralloc SPHAL still allocates through legacy ION rather than
+# dma_heap. Android 17's gpu_sphal_domain grants KGSL but no longer grants ION.
+# Confine this board compatibility rule to actual GPU SPHAL clients.
+allow gpu_sphal_domain ion_device:chr_file rw_file_perms;
+
+# A5 libmdmdetect enumerates subsystem names before powering modem/ADSP.
+r_dir_file(vendor_per_mgr, sysfs_ssr)
+
+# A.35 services resolve /persist before opening their labelled sensor registry
+# and DSP backing files. Permit this link without broadening file/dir access.
+allow sensors persist_file:lnk_file read;
+allow rfs_access persist_file:lnk_file read;
+# Follow-up runtime AVCs show the persist mount root also blocks traversal.
+# Sensor registry/RFS descendants retain their existing dedicated labels.
+allow sensors persist_file:dir { search getattr };
+allow rfs_access persist_file:dir { search getattr };

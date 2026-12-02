@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A.35's real Oppo_Gyroscope fusion HAL is enumerated as Android type 4. -->
+<permissions><feature name="android.hardware.sensor.gyroscope" /></permissions>

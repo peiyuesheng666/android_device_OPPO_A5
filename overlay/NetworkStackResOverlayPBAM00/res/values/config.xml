@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary HTTP portal detection and HTTPS Internet validation: Xiaomi. -->
+    <string name="config_captive_portal_http_url" translatable="false">http://connect.rom.miui.com/generate_204</string>
+    <string name="config_captive_portal_https_url" translatable="false">https://connect.rom.miui.com/generate_204</string>
+
+    <!-- Both protocol lists are explicit, so DeviceConfig additional URLs and
+         MCC-specific default URLs cannot silently replace this device policy.
+         NetworkMonitor starts index 0 immediately and delays index 1 by 3 s;
+         a conclusive primary result cancels the pending Huawei probes. The
+         delay is a head start, not a strict wait for primary failure. -->
+    <string-array name="config_captive_portal_http_urls" translatable="false">
+        <item>http://connect.rom.miui.com/generate_204</item>
+        <item>http://connectivitycheck.platform.hicloud.com/generate_204</item>
+    </string-array>
+    <string-array name="config_captive_portal_https_urls" translatable="false">
+        <item>https://connect.rom.miui.com/generate_204</item>
+        <item>https://connectivitycheck.platform.hicloud.com/generate_204</item>
+    </string-array>
+    <bool name="config_probe_multi_http_https_url_serial">true</bool>
+    <integer name="config_serial_url_probe_gap_time">3000</integer>
+
+    <!-- Keep the legacy fallback policy aligned too. The multi-URL path above
+         is needed because a fallback-URL HTTP 204 alone cannot validate a
+         network when the primary HTTPS probe fails. -->
+    <string-array name="config_captive_portal_fallback_urls" translatable="false">
+        <item>http://connectivitycheck.platform.hicloud.com/generate_204</item>
+    </string-array>
+</resources>

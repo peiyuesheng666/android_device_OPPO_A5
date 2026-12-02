@@ -1,0 +1,3 @@
+# PBAM00 OEM touch firmware reports recognized black-screen gestures as KEY_F4.
+# Map the real hardware event to Android wakeup policy.
+key 62 WAKEUP

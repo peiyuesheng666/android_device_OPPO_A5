@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- User requested a little more space at the clock and less at the
+         battery. Physical cutout bounds come from the framework overlay. -->
+    <dimen name="status_bar_padding_start">12dp</dimen>
+    <dimen name="status_bar_padding_end">2dp</dimen>
+    <!-- A.35 APDS9922 reports binary distance 0/5 cm, while the legacy HAL
+         advertises maxRange=8. The framework fallback must not treat 5 as near. -->
+    <string name="proximity_sensor_type" translatable="false">android.sensor.proximity</string>
+    <item name="proximity_sensor_threshold" format="float" type="dimen">5.0</item>
+    <item name="proximity_sensor_threshold_latch" format="float" type="dimen">5.0</item>
+    <!-- Background blur disabled at the user's request. -->
+    <dimen name="min_window_blur_radius">0px</dimen>
+    <dimen name="max_window_blur_radius">0px</dimen>
+    <dimen name="max_shade_window_blur_radius">0px</dimen>
+    <dimen name="max_shade_content_blur_radius">0px</dimen>
+    <dimen name="keyguard_shortcuts_blur_radius">0px</dimen>
+    <dimen name="fingerprint_icon_blur_radius">0px</dimen>
+    <dimen name="notification_background_blur_radius">0px</dimen>
+</resources>

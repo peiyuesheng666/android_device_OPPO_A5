@@ -1,0 +1,11 @@
+# Only the four eMMC health attributes below receive this type.
+type vendor_sysfs_a5_emmc_health, fs_type, sysfs_type;
+allow hal_health_default vendor_sysfs_a5_emmc_health:file r_file_perms;
+allow charger_vendor vendor_sysfs_a5_emmc_health:file r_file_perms;
+
+# Read-only vold adapter for actual eMMC EXT_CSD A/B bins, produced by Health.
+type vendor_a5_emmc_status, file_type;
+allow hal_health_default vendor_a5_emmc_status:dir rw_dir_perms;
+allow hal_health_default vendor_a5_emmc_status:file create_file_perms;
+allow vold vendor_a5_emmc_status:dir r_dir_perms;
+allow vold vendor_a5_emmc_status:file r_file_perms;

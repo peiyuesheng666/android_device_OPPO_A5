@@ -1,0 +1,38 @@
+# The A.35 TEE blobs use this pre-Treble spelling. This launch-27 device
+# C17 Settings reads these names rather than ro.product.model.
+ro.vendor.oplus.market.name u:object_r:a5_oplus_market_prop:s0 exact string
+ro.vendor.oplus.market.enname u:object_r:a5_oplus_market_prop:s0 exact string
+# retains the real listener state, restricted to the existing TEE policy.
+sys.listeners.registered u:object_r:vendor_tee_listener_prop:s0 exact
+# A.35 rild reads the pre-Treble name; retain its real configured library path
+# under the same existing radio property type used by vendor.rild.libpath.
+rild.libpath u:object_r:vendor_rild_libpath_prop:s0 exact string
+
+# A.35 perf waits on this pre-Treble readiness property.
+sys.post_boot.parsed u:object_r:vendor_mpctl_prop:s0 exact bool
+
+# Pre-Treble A.35 SDM reads these actual display controls on every frame.
+# Restore their display property type; preserve values and default behavior.
+persist.hwc.blit.comp u:object_r:vendor_display_prop:s0 exact
+sdm.composition_simulation u:object_r:vendor_display_prop:s0 exact
+sdm.debug.disable_avr u:object_r:vendor_display_prop:s0 exact
+sdm.debug.disable_fb_cropping u:object_r:vendor_display_prop:s0 exact
+sdm.debug.disable_rotator_split u:object_r:vendor_display_prop:s0 exact
+sdm.debug.disable_scalar u:object_r:vendor_display_prop:s0 exact
+sdm.debug.disable_skip_validate u:object_r:vendor_display_prop:s0 exact
+sdm.debug.prioritize_cache u:object_r:vendor_display_prop:s0 exact
+sdm.debug.rotator_disable_ubwc u:object_r:vendor_display_prop:s0 exact
+sdm.debug.rotator_downscale u:object_r:vendor_display_prop:s0 exact
+sdm.debug.rotator_sync_alloc u:object_r:vendor_display_prop:s0 exact
+sdm.disable_decimation u:object_r:vendor_display_prop:s0 exact
+sdm.disable_hdr_lut_gen u:object_r:vendor_display_prop:s0 exact
+sdm.fb_size_height u:object_r:vendor_display_prop:s0 exact
+sdm.fb_size_width u:object_r:vendor_display_prop:s0 exact
+sdm.idle_time u:object_r:vendor_display_prop:s0 exact
+sdm.idle_time.inactive u:object_r:vendor_display_prop:s0 exact
+sdm.max_upscale u:object_r:vendor_display_prop:s0 exact
+sdm.mixer_resolution u:object_r:vendor_display_prop:s0 exact
+sdm.primary.mixer_stages u:object_r:vendor_display_prop:s0 exact
+
+# A.35 exposes real HAL3 only when this legacy camera switch is readable.
+persist.camera.HAL3.enabled u:object_r:camera_prop:s0 exact bool

@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# Android 17 no longer labels the legacy ION node in platform file_contexts.
+/dev/ion u:object_r:ion_device:s0
+# Legacy root paths retained for A.35 hardware services.
+/firmware -l u:object_r:firmware_file:s0
+/dsp -l u:object_r:adsprpcd_file:s0
+# The merged system-as-root image carries /persist as a directory. Preserve
+# the legacy symlink label separately for services that resolve that form.
+/persist -d u:object_r:persist_file:s0
+/persist -l u:object_r:persist_file:s0
+/vendor/bin/hw/android\.hardware\.light-service\.lineage u:object_r:hal_light_default_exec:s0
+/vendor/bin/hw/android\.hardware\.vibrator-service\.legacy u:object_r:hal_vibrator_default_exec:s0
+# Board-owned filename; retain the real platform composer HAL domain.
+/vendor/bin/hw/vendor\.oppo\.pbam00\.graphics\.composer@2\.3-service u:object_r:hal_graphics_composer_default_exec:s0
+/vendor/lib(64)?/hw/android\.hardware\.graphics\.mapper@2\.0-impl\.so u:object_r:same_process_hal_file:s0
+/vendor/lib(64)?/hw/gralloc\.msm8953\.so                              u:object_r:same_process_hal_file:s0
+# Compiler-runtime ABI used by the real 32-bit Qualcomm EGL/GLES libraries.
+/vendor/lib/libpbam00_legacybuiltins\.so u:object_r:same_process_hal_file:s0
+/vendor/bin/hw/android\.hardware\.memtrack-service\.pbam00 u:object_r:hal_memtrack_default_exec:s0
+/vendor/bin/hw/android\.hardware\.power-service\.pbam00 u:object_r:hal_power_default_exec:s0
+/vendor/bin/hw/android\.hardware\.health-service\.pbam00 u:object_r:hal_health_default_exec:s0
+/dev/a5-emmc(/.*)? u:object_r:vendor_a5_emmc_status:s0
+# A.35 Widevine service uses the legacy vendor domain retained by Android 17.
+/vendor/bin/hw/android\.hardware\.drm@1\.0-service\.widevine u:object_r:hal_drm_widevine_exec:s0
+/vendor/bin/oppoalgo_daemon u:object_r:hal_camera_default_exec:s0
+/vendor/bin/hw/vendor\.oplus\.hardware\.(charger-V12|stability\.oplus_project-V1)-service u:object_r:a5_oplus_compat_exec:s0

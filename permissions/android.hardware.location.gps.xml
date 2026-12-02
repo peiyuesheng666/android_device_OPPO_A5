@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original GNSS HAL and Android GPS provider are both registered on PBAM00. -->
+<permissions><feature name="android.hardware.location.gps" /></permissions>

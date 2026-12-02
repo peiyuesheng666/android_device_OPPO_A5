@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Physical-pixel calibration selected by the user on the A5 panel. -->
+    <dimen name="rounded_corner_radius">70px</dimen>
+    <dimen name="rounded_corner_radius_top">70px</dimen>
+    <dimen name="rounded_corner_radius_bottom">70px</dimen>
+    <!-- PBAM00 has no physical navigation keys; host the gesture handler. -->
+    <bool name="config_showNavigationBar">true</bool>
+    <bool name="config_supportDoubleTapWake">true</bool>
+    <!-- Offer SystemUI's real ambient display on the LCD; opt in in Settings. -->
+    <string name="config_dozeComponent" translatable="false">com.android.systemui/com.android.systemui.doze.DozeService</string>
+    <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
+    <bool name="config_dozeAlwaysOnEnabled">false</bool>
+    <!-- A.35 build_18031.prop: ro.oppo.screen.heteromorphism=229,0:492,53.
+         Native panel is 720x1520. Keep the measured exclusion rectangle in
+         physical pixels; the rectangular bound does not invent corner radii. -->
+    <string name="config_mainBuiltInDisplayCutout" translatable="false">M 229,0 L 492,0 L 492,53 L 229,53 Z @left</string>
+    <string name="config_mainBuiltInDisplayCutoutRectApproximation" translatable="false">@string/config_mainBuiltInDisplayCutout</string>
+    <!-- Android 17 reads URI-form servers; this changes only PBAM00's default.
+         An explicit Settings.Global.ntp_server still takes precedence. -->
+    <string-array name="config_ntpServers" translatable="false">
+        <item>ntp://time.apple.com</item>
+    </string-array>
+    <!-- Preserve the A.35 lux thresholds. At 14-16 lux, the previous curve
+         produced about 7% backlight and was reported too dim on PBAM00.
+         Raise the indoor range while preserving the dark-room floor and max. -->
+    <bool name="config_automatic_brightness_available">true</bool>
+    <integer-array name="config_autoBrightnessLevels" translatable="false">
+        <item>45</item>
+        <item>1025</item>
+        <item>1480</item>
+        <item>2250</item>
+        <item>3300</item>
+        <item>10000</item>
+    </integer-array>
+    <integer-array name="config_autoBrightnessLcdBacklightValues" translatable="false">
+        <item>12</item>
+        <item>64</item>
+        <item>96</item>
+        <item>124</item>
+        <item>164</item>
+        <item>214</item>
+        <item>255</item>
+    </integer-array>
+</resources>

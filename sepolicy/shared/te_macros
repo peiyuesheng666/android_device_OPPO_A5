@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# A5 shares one vendor policy between PixelOS and C17. Retain local Binder
+# registration and its ownership neverallow; omit only the optional root/TCP
+# debugging grant that the C17 platform explicitly forbids for these HALs.
+define(`pbam00_original_add_service', defn(`add_service'))
+define(`add_service', `ifelse(regexp(`$1', `^hal_\(hwcrypto\|keymint\|lineage_health\|lineage_livedisplay\|lineage_powershare\|lineage_touch\)_server$'), `-1', `pbam00_original_add_service($1, $2)', `
+  allow $1 $2:service_manager { add find };
+  neverallow { domain -$1 } $2:service_manager add;
+')')
+
+# Preserve userdebug policy generally. These four exact diagnostic grants
+# are absent in the C17 platform contract; no runtime HAL access is replaced.
+define(`pbam00_original_userdebug_or_eng', defn(`userdebug_or_eng'))
+# Match quoted source blocks before nested macros expand. Passing an expanded
+# block through patsubst reparses commas in type/attribute declarations.
+# Preserve the trace directory rule and hostapd socket-file access; only the
+# four conflicting debug grants are omitted. All other blocks remain quoted.
+define(`userdebug_or_eng', `ifelse(regexp(`$1', `^[ 	
+]*allow hal_atrace_default debugfs_tracing_debug:dir r_dir_perms;[ 	
+]*allow hal_atrace_default debugfs_tracing_debug:file rw_file_perms;[ 	
+]*$'), `0', `pbam00_original_userdebug_or_eng(`allow hal_atrace_default debugfs_tracing_debug:dir r_dir_perms;')',
+regexp(`$1', `^[ 	
+]*unix_socket_send(hostapd,[ 	
+]*wifi_vendor_wpa,[ 	
+]*su)[ 	
+]*$'), `0', `pbam00_original_userdebug_or_eng(`allow hostapd wifi_vendor_wpa_socket:sock_file write;')',
+regexp(`$1', `^[ 	
+]*allow location su:unix_dgram_socket sendto;[ 	
+]*$'), `0', `',
+regexp(`$1', `^[ 	
+]*allow tee su:unix_dgram_socket sendto;[ 	
+]*$'), `0', `',
+`pbam00_original_userdebug_or_eng(`$1')')')
+
+# C17 places vendor_location_app in coredomain. Core framework code must use
+# the GNSS HAL, not the vendor-private qmux daemon. Preserve the GNSS vendor
+# location domain's original socket access and retain the directory rule.
+define(`pbam00_original_qmux_socket', defn(`qmux_socket'))
+define(`qmux_socket', `ifelse(`$1', `vendor_location_app', `allow $1 qmuxd_socket:dir create_dir_perms;', `pbam00_original_qmux_socket($1)')')

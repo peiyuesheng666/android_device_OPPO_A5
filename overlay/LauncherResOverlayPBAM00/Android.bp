@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
+runtime_resource_overlay {
+    name: "LauncherResOverlayPBAM00",
+    sdk_version: "current",
+    min_sdk_version: "27",
+    vendor: true,
+}

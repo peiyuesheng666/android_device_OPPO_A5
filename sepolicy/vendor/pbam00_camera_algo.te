@@ -1,0 +1,5 @@
+# A.35 camera HAL connects to this real companion over /dev/vndbinder.
+type pbam00_camera_algo_service, vndservice_manager_type;
+allow hal_camera_default pbam00_camera_algo_service:service_manager { add find };
+vndbinder_use(hal_camera_default)
+binder_call(hal_camera_default, hal_camera_default)
