@@ -16,7 +16,7 @@
 
 #include "pb_decode.h"
 #include <pthread.h>
-#include <device/oppo/PBAM00/radio/proto/sap-api.pb.h>
+#include <device/oppo/PBAM00/interfaces/radio/proto/sap-api.pb.h>
 #include <utils/Log.h>
 
 using namespace std;

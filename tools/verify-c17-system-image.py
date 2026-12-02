@@ -19,8 +19,8 @@ import traceback
 
 sys.dont_write_bytecode = True
 PARTS = ('system', 'system_ext', 'product')
-MATRICES = {'system/etc/vintf/compatibility_matrix.2.xml': 'framework-compatibility-matrix.2.xml',
-            'system/etc/vintf/compatibility_matrix.pbam00.xml': 'framework-compatibility-matrix.xml'}
+MATRICES = {'system/etc/vintf/compatibility_matrix.2.xml': 'configs/vintf/framework-compatibility-matrix.2.xml',
+            'system/etc/vintf/compatibility_matrix.pbam00.xml': 'configs/vintf/framework-compatibility-matrix.xml'}
 
 
 def require(value, message):

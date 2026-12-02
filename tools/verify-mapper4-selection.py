@@ -35,7 +35,7 @@ def check_static() -> dict:
     stage = read("device/oppo/PBAM00/tools/stage-hardware.py")
     display_stage = read("device/oppo/PBAM00/tools/stage-display.py")
     hardware_mk = read("vendor/oppo/PBAM00/PBAM00-hardware.mk")
-    graphics_manifest = ET.parse(DEVICE / "graphics4/manifest.xml").getroot()
+    graphics_manifest = ET.parse(DEVICE / "src/graphics4/manifest.xml").getroot()
     hardware_manifest = ET.parse(VENDOR / "hardware-manifest.xml").getroot()
 
     public = []
@@ -97,7 +97,7 @@ def check_static() -> dict:
         DEVICE / "Android.bp", DEVICE / "rootdir/init.pbam00.display.rc",
         DEVICE / "sepolicy/vendor/file_contexts",
         DEVICE / "tools/display-roots.txt", DEVICE / "tools/stage-hardware.py",
-        DEVICE / "tools/stage-display.py", DEVICE / "graphics4/manifest.xml",
+        DEVICE / "tools/stage-display.py", DEVICE / "src/graphics4/manifest.xml",
         VENDOR / "PBAM00-hardware.mk", VENDOR / "hardware-manifest.xml",
         VENDOR / "Android.bp",
     ]

@@ -20,7 +20,7 @@
 #include "ril.h"
 #include <ril_internal.h>
 #include <RilSapSocket.h>
-#include <device/oppo/PBAM00/radio/proto/sap-api.pb.h>
+#include <device/oppo/PBAM00/interfaces/radio/proto/sap-api.pb.h>
 
 namespace sap {
 

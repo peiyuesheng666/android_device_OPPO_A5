@@ -8,7 +8,7 @@ import shutil
 from elf_needed import needed
 
 device = Path(__file__).resolve().parents[1]
-profile = device / 'opluscompat'
+profile = device / 'src/opluscompat'
 staging = device.parents[2] / 'vendor/oppo/PBAM00/opluscompat'
 rows = json.loads((profile / 'prebuilt/manifest.json').read_text(encoding='utf-8-sig'))
 inputs = {row['path']: row for row in rows}

@@ -100,7 +100,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--timeout", type=float, default=5)
     args = parser.parse_args()
-    framework = ET.parse(DEVICE / "overlay-source/frameworks/base/core/res/res/values/config.xml")
+    framework = ET.parse(DEVICE / "configs/overlay-source/frameworks/base/core/res/res/values/config.xml")
     network = ET.parse(DEVICE / "overlay/NetworkStackResOverlayPBAM00/res/values/config.xml")
     urls = list(dict.fromkeys(node.text for node in network.iter()
                              if node.text and node.text.startswith(("http://", "https://"))))

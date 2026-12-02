@@ -109,8 +109,8 @@ def main():
         require(any(line.split() == ['/system/system/etc/vintf', 'u:object_r:system_file:s0'] for line in fc_lines),
                 'Kitchen VINTF system_file SELinux convention differs')
         device = Path(__file__).resolve().parents[1]
-        sources = [('framework-compatibility-matrix.2.xml', 'compatibility_matrix.2.xml', '2'),
-                   ('framework-compatibility-matrix.xml', 'compatibility_matrix.pbam00.xml', None)]
+        sources = [('configs/vintf/framework-compatibility-matrix.2.xml', 'compatibility_matrix.2.xml', '2'),
+                   ('configs/vintf/framework-compatibility-matrix.xml', 'compatibility_matrix.pbam00.xml', None)]
         for source_name, destination_name, level in sources:
             source = device / source_name
             data = source.read_bytes()

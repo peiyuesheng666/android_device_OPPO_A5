@@ -9,7 +9,7 @@ cc_binary {
     compile_multilib: "64",
     relative_install_path: "hw",
     defaults: ["hidl_defaults"],
-    srcs: ["composer/service.cpp"],
+    srcs: ["src/composer/service.cpp"],
     header_libs: ["android.hardware.graphics.composer@2.3-passthrough"],
     shared_libs: [
         "android.hardware.graphics.composer@2.1",
@@ -28,8 +28,8 @@ cc_binary {
 // and prevents the ROM's release-property spoof from restoring ADB authentication.
 cc_library_static {
     name: "libinit_pbam00_debug",
-    srcs: ["init/init_pbam00_debug.cpp"],
-    export_cflags: ["-include device/oppo/PBAM00/init/pbam00_debug_properties.h"],
+    srcs: ["src/init/init_pbam00_debug.cpp"],
+    export_cflags: ["-include device/oppo/PBAM00/src/init/pbam00_debug_properties.h"],
     cflags: ["-Wall", "-Werror"],
     recovery_available: true,
 }
@@ -46,7 +46,7 @@ cc_library_static {
 vintf_compatibility_matrix {
     name: "pbam00_framework_compatibility_matrix.2.xml",
     stem: "compatibility_matrix.2.xml",
-    srcs: ["framework-compatibility-matrix.2.xml"],
+    srcs: ["configs/vintf/framework-compatibility-matrix.2.xml"],
 }
 
 // A.35 HAL uses this filename; the real 4.19 Pronto module's name is wlan.

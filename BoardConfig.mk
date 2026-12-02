@@ -80,27 +80,27 @@ include $(DEVICE_PATH)/recovery/BoardConfigRecovery.mk
 
 # Legacy A.35 HAL inventory; Android 17 FCM acceptance remains to be tested.
 DEVICE_MANIFEST_FILE := vendor/oppo/PBAM00/hardware-manifest.xml
-DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/audio-manifest.xml
-DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/radio/ims-radio-manifest.xml
-DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/graphics4/manifest.xml
-DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(DEVICE_PATH)/framework-compatibility-matrix.xml
+DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/vintf/audio-manifest.xml
+DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/interfaces/radio/ims-radio-manifest.xml
+DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/src/graphics4/manifest.xml
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(DEVICE_PATH)/configs/vintf/framework-compatibility-matrix.xml
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 # C17 uses hal_imsrtp as a platform attribute. Keep the A5 vendor process
 # type in a private namespace through the existing policy/context m4 API.
 BOARD_SEPOLICY_M4DEFS += hal_imsrtp=a5_hal_imsrtp hal_imsrtp_exec=a5_hal_imsrtp_exec
-DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/opluscompat/manifest.xml
+DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/src/opluscompat/manifest.xml
 # The target checkout carries a policy family that explicitly supports msm8953.
 include device/qcom/sepolicy-legacy-um/SEPolicy.mk
-TARGET_SYSTEM_PROP += $(DEVICE_PATH)/properties/system.prop
-TARGET_VENDOR_PROP += $(DEVICE_PATH)/properties/vendor.prop
+TARGET_SYSTEM_PROP += $(DEVICE_PATH)/configs/properties/system.prop
+TARGET_VENDOR_PROP += $(DEVICE_PATH)/configs/properties/vendor.prop
 
 # A-only: product and system_ext live inside the physical system partition.
 TARGET_COPY_OUT_PRODUCT := system/product
 TARGET_COPY_OUT_SYSTEM_EXT := system/system_ext
 # A.35 rejects symlink components in sensor registry paths.
-include $(DEVICE_PATH)/sensors/BoardConfigSensors.mk
-BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/runtime/sepolicy
-include $(DEVICE_PATH)/usb/BoardConfigUsb.mk
+include $(DEVICE_PATH)/configs/sensors/BoardConfigSensors.mk
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/configs/runtime/sepolicy
+include $(DEVICE_PATH)/interfaces/usb/BoardConfigUsb.mk
 BOARD_ROOT_EXTRA_SYMLINKS += /vendor/firmware_mnt:firmware /vendor/dsp:dsp
 
 # Build Pronto from the matching 4.19 source; never ship A.35's 4.9 module.

@@ -48,7 +48,7 @@ def main():
     if a.output.exists():
         raise ValueError('Refusing to overwrite an existing C17 vendor stage')
     device = Path(__file__).resolve().parents[1]
-    profile = device / 'opluscompat'
+    profile = device / 'src/opluscompat'
     base = a.product / 'vendor'
     manifest = json.loads((profile / 'prebuilt/manifest.json').read_text(encoding='utf-8-sig'))
     for row in manifest:

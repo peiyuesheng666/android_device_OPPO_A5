@@ -194,7 +194,7 @@ def verify_ramoops_boot(tree, options, config_lines):
 def verify_bootloader_symbols(tree):
     """The stock PBAM00 LK resolves these DTBO fixups before entering Linux."""
     baseline = json.loads((Path(__file__).resolve().parents[1] /
-                           'compat/a5-bootloader-dtbo-symbols.json').read_text())
+                           'src/compat/a5-bootloader-dtbo-symbols.json').read_text())
     required = baseline['symbols']
     for label, path in required.items():
         if tree.get('/__symbols__::' + label) != path.encode() + b'\0':
@@ -264,7 +264,7 @@ def verify_tree(tree):
     refs = cells(tree['/soc/sound::asoc-cpu'])
     require('Sound CPU names/references paired', len(names) == len(refs) == 29)
     baseline = json.loads((Path(__file__).resolve().parents[1] /
-                          'compat/a5-original-sound-cpu-bindings.json').read_text())
+                          'src/compat/a5-original-sound-cpu-bindings.json').read_text())
     original = baseline['bindings']
     require('Exactly 27 original sound bindings', len(original) == 27)
     require('Original sound CPU names preserved',

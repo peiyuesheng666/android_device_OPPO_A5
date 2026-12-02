@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 LOCAL_PATH := device/oppo/PBAM00
-$(call inherit-product, $(LOCAL_PATH)/opluscompat/opluscompat.mk)
+$(call inherit-product, $(LOCAL_PATH)/src/opluscompat/opluscompat.mk)
 # The shared vendor does not expose Qualcomm's optional debugfs interfaces.
 PRODUCT_SET_DEBUGFS_RESTRICTIONS := true
 PRODUCT_PACKAGES += PowerProfileResOverlayPBAM00
@@ -29,7 +29,7 @@ $(call inherit-product, vendor/oppo/PBAM00/camera/PBAM00-camera.mk)
 # The stock camera stabilizer uses the stable ASensor/ALooper NDK API.
 # Keep its implementation in the system namespace, with its system dependencies.
 PRODUCT_EXTRA_STUB_LIBRARIES += libandroid libcamera_client libjnigraphics
-PRODUCT_VENDOR_LINKER_CONFIG_FRAGMENTS += $(LOCAL_PATH)/linker/camera.json
+PRODUCT_VENDOR_LINKER_CONFIG_FRAGMENTS += $(LOCAL_PATH)/configs/linker/camera.json
 PRODUCT_PACKAGES += pbam00_libGLES_abi_guard
 # Real Nova A/B/A/B on PBAM00 shows missing content with HWUI buffer age.
 # Use real preserved EGL buffers; retain hardware Skia OpenGL and partial updates.
@@ -80,17 +80,17 @@ PRODUCT_COPY_FILES += \
 $(call inherit-product, vendor/oppo/PBAM00/PBAM00-vendor.mk)
 # A.35's composite ALL_SCO mask must be represented by three real device ports.
 PRODUCT_COPY_FILES := $(filter-out vendor/oppo/PBAM00/proprietary/etc/audio_policy_configuration.xml:%,$(PRODUCT_COPY_FILES))
-PRODUCT_COPY_FILES += $(LOCAL_PATH)/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/configs/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml
 # PBAM00 speaker tuning; retain stock headset, Bluetooth and call curves.
 PRODUCT_COPY_FILES := $(filter-out vendor/oppo/PBAM00/proprietary/etc/audio_policy_volumes.xml:%,$(PRODUCT_COPY_FILES))
-PRODUCT_COPY_FILES += $(LOCAL_PATH)/audio/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/configs/audio/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml
 
 # Match the real 4.19 external speaker amplifier control (case-sensitive).
 PRODUCT_COPY_FILES := $(filter-out vendor/oppo/PBAM00/proprietary/etc/mixer_paths.xml:% vendor/oppo/PBAM00/proprietary/etc/mixer_paths_18031.xml:% vendor/oppo/PBAM00/proprietary/etc/mixer_paths_mtp.xml:%,$(PRODUCT_COPY_FILES))
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/audio/mixer_paths_18031.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths.xml \
-    $(LOCAL_PATH)/audio/mixer_paths_18031.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths_18031.xml \
-    $(LOCAL_PATH)/audio/mixer_paths_mtp.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths_mtp.xml
+    $(LOCAL_PATH)/configs/audio/mixer_paths_18031.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths.xml \
+    $(LOCAL_PATH)/configs/audio/mixer_paths_18031.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths_18031.xml \
+    $(LOCAL_PATH)/configs/audio/mixer_paths_mtp.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths_mtp.xml
 
 # Shared PixelOS/Lineage display bring-up.
 PRODUCT_COPY_FILES += \
@@ -106,8 +106,8 @@ $(call inherit-product, vendor/oppo/PBAM00/PBAM00-hardware.mk)
 PRODUCT_PACKAGES := $(filter-out android.hardware.graphics.composer@2.3-service,$(PRODUCT_PACKAGES))
 # Original A.35 video component limits; retain ROM software/audio codec providers.
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/media/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml \
-    $(LOCAL_PATH)/media/media_codecs_performance.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_performance.xml
+    $(LOCAL_PATH)/configs/media/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml \
+    $(LOCAL_PATH)/configs/media/media_codecs_performance.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_performance.xml
 $(call inherit-product, vendor/oppo/PBAM00/PBAM00-runtime-loops.mk)
 PRODUCT_COPY_FILES += $(LOCAL_PATH)/rootdir/init.qcom.rc:$(TARGET_COPY_OUT_RAMDISK)/init.qcom.rc
 # The boot ramdisk disappears after first-stage SwitchRoot. Second-stage init
@@ -136,9 +136,9 @@ PRODUCT_PACKAGES += SettingsProviderResOverlayPBAM00
 # NetworkStack is a mainline module: its probe configuration requires an RRO.
 PRODUCT_PACKAGES += NetworkStackResOverlayPBAM00
 PRODUCT_PACKAGES += LauncherResOverlayPBAM00
-PRODUCT_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay-source
+PRODUCT_PACKAGE_OVERLAYS += $(LOCAL_PATH)/configs/overlay-source
 # Keep the hardware-info XML in the target APK; it references Settings resources.
-PRODUCT_ENFORCE_RRO_EXCLUDED_OVERLAYS += $(LOCAL_PATH)/overlay-source
+PRODUCT_ENFORCE_RRO_EXCLUDED_OVERLAYS += $(LOCAL_PATH)/configs/overlay-source
 
 # Verified A.35 board performance initialization, confined to PBAM00.
 PRODUCT_COPY_FILES += $(LOCAL_PATH)/rootdir/init.qcom.post_boot.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qcom.post_boot.sh
@@ -147,27 +147,27 @@ PRODUCT_COPY_FILES += $(LOCAL_PATH)/rootdir/init.qcom.post_boot.sh:$(TARGET_COPY
 PRODUCT_VENDOR_PROPERTIES += qemu.hw.mainkeys=0
 
 # Real board feature inventory: SystemServer starts Wi-Fi only with this feature.
-PRODUCT_COPY_FILES += $(foreach f,$(wildcard $(LOCAL_PATH)/permissions/*.xml),$(f):$(TARGET_COPY_OUT_VENDOR)/etc/permissions/$(notdir $(f)))
+PRODUCT_COPY_FILES += $(foreach f,$(wildcard $(LOCAL_PATH)/configs/permissions/*.xml),$(f):$(TARGET_COPY_OUT_VENDOR)/etc/permissions/$(notdir $(f)))
 
 # kernel.mk builds and installs CONFIG_PRONTO_WLAN=m as wlan.ko.
 PRODUCT_PACKAGES += pbam00_pronto_module_alias
 
-$(call inherit-product, $(LOCAL_PATH)/sensors/sensors.mk)
-$(call inherit-product, $(LOCAL_PATH)/usb/usb.mk)
+$(call inherit-product, $(LOCAL_PATH)/configs/sensors/sensors.mk)
+$(call inherit-product, $(LOCAL_PATH)/interfaces/usb/usb.mk)
 
 # OPPO touch firmware reports its wake gesture as Linux KEY_F4 (62).
-PRODUCT_COPY_FILES += $(LOCAL_PATH)/keylayout/touchpanel.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/touchpanel.kl
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/configs/keylayout/touchpanel.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/touchpanel.kl
 
 # Select the original HAL3 implementation; Android 17 rejects HAL1 devices.
 PRODUCT_SYSTEM_PROPERTIES += persist.camera.HAL3.enabled=1
 
 # Original A.35 recording profiles, at the filename expected by modern MediaProfiles.
-PRODUCT_COPY_FILES += $(LOCAL_PATH)/media/media_profiles_V1_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_profiles_V1_0.xml
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/configs/media/media_profiles_V1_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_profiles_V1_0.xml
 # C17's actual PowerProfileExt reads OplusCfgFilePolicy vendor XML before resources.
 # Keep the genuine A.35 power coefficients and advertised 4230mAh capacity.
 PRODUCT_COPY_FILES += $(LOCAL_PATH)/overlay/PowerProfileResOverlayPBAM00/res/xml/power_profile.xml:$(TARGET_COPY_OUT_VENDOR)/etc/power_profile/power_profile.xml
 # Default Gallery2 has no runtime permission prompt; retain user-revocable access.
-PRODUCT_COPY_FILES += $(LOCAL_PATH)/default-permissions/pbam00-gallery.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default-permissions/pbam00-gallery.xml
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/configs/default-permissions/pbam00-gallery.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default-permissions/pbam00-gallery.xml
 
 # A5 hardware information requested for C17's ODM property reader.
 PRODUCT_ODM_PROPERTIES += \

@@ -38,16 +38,16 @@ def main():
     ninja = android / 'prebuilts/build-tools/linux-x86/bin/ninja'
     intermediates = 'out-pbam00-preflight/soong/.intermediates/'
     variant = 'android_vendor_arm64_armv8-a_cortex-a53'
-    memtrack = intermediates + 'device/oppo/PBAM00/memtrack/android.hardware.memtrack-service.pbam00/' + variant
-    legacy = intermediates + 'device/oppo/PBAM00/compat/libpbam00_legacyhidl/' + variant + '_shared'
+    memtrack = intermediates + 'device/oppo/PBAM00/interfaces/memtrack/android.hardware.memtrack-service.pbam00/' + variant
+    legacy = intermediates + 'device/oppo/PBAM00/src/compat/libpbam00_legacyhidl/' + variant + '_shared'
 
     def command(name, target):
         text = run(name, [ninja, '-f', 'out-pbam00-preflight/combined-custom_PBAM00.ninja',
                           '-t', 'commands', target])
         return shlex.split(text.splitlines()[-1])
 
-    reference = command('reference-compile', memtrack + '/obj/device/oppo/PBAM00/memtrack/service.o')
-    hidl_reference = command('reference-hidl', legacy + '/obj/device/oppo/PBAM00/compat/legacy_hidl.o')
+    reference = command('reference-compile', memtrack + '/obj/device/oppo/PBAM00/interfaces/memtrack/service.o')
+    hidl_reference = command('reference-hidl', legacy + '/obj/device/oppo/PBAM00/src/compat/legacy_hidl.o')
     link = command('reference-link', memtrack + '/unstripped/android.hardware.memtrack-service.pbam00')
     flags, index = [], 1  # skip Ninja's PWD= prefix
     while index < len(reference):

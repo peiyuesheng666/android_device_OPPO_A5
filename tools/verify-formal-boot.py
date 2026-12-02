@@ -134,7 +134,7 @@ def main():
     config = gzip.decompress(image.split(b'IKCFG_ST', 1)[1].split(b'IKCFG_ED', 1)[0])
     bootloader_symbols = runtime.verify_bootloader_symbols(chosen[0])
     ramoops = runtime.verify_ramoops_boot(chosen[0], options, config.decode().splitlines())
-    module = root / args.out_dir / 'soong/.intermediates/device/oppo/PBAM00/bootinit/init_first_stage.pbam00'
+    module = root / args.out_dir / 'soong/.intermediates/device/oppo/PBAM00/src/bootinit/init_first_stage.pbam00'
     candidates = [p for p in module.glob('*/unstripped/init') if 'android_ramdisk_arm64' in str(p)]
     assert len(candidates) == 1, [str(p) for p in candidates]
     unstripped = candidates[0]

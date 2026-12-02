@@ -19,7 +19,7 @@
 #define RIL_SHLIB
 #include "telephony/ril.h"
 #include "RilSocket.h"
-#include <device/oppo/PBAM00/radio/proto/sap-api.pb.h>
+#include <device/oppo/PBAM00/interfaces/radio/proto/sap-api.pb.h>
 
 /**
  * RilSapSocket is a derived class, derived from the RilSocket abstract

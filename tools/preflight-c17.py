@@ -206,7 +206,7 @@ class Gate:
         helper = tools / 'verify-kernel-runtime-links.py'
         self.remember(helper)
         module = load_module(helper, 'pbam00_kernel_runtime_links')
-        baseline = tools.parent / 'compat/a5-original-sound-cpu-bindings.json'
+        baseline = tools.parent / 'src/compat/a5-original-sound-cpu-bindings.json'
         self.remember(baseline)
         image, trees = module.inspect_kernel(kernel)
         chosen = [(blob, tree) for blob, tree in trees

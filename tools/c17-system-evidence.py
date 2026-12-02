@@ -9,8 +9,8 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
-MATRICES = {'system/etc/vintf/compatibility_matrix.2.xml': 'framework-compatibility-matrix.2.xml',
-            'system/etc/vintf/compatibility_matrix.pbam00.xml': 'framework-compatibility-matrix.xml'}
+MATRICES = {'system/etc/vintf/compatibility_matrix.2.xml': 'configs/vintf/framework-compatibility-matrix.2.xml',
+            'system/etc/vintf/compatibility_matrix.pbam00.xml': 'configs/vintf/framework-compatibility-matrix.xml'}
 WALLPAPER = {
     '/my_stock/priv-app/ColorfulEngine/ColorfulEngine.apk': 'dc7a1695d61fa0c0c95587e4b5a9edd2d01cfde1ed0baa7d89b7bd6a3090cfc5',
     '/my_product/decouping_wallpaper/common/wallpaper_group/coe2_coz_orbuculum/WallpaperVersionOS17.coz2': 'de8c283591b931c2e08a1ba6a87259f9c8e8d9c742e3244d5bef5bbf38fe43e8'}
