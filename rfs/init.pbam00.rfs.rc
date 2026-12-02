@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# TFTP drops to A.35's numeric RFS uid/gid. Prepare only its own data subtree.
+on post-fs-data
+    mkdir /data/vendor/tombstones/rfs 0770 2903 2903
+    # The original daemon sets these four child directories to uid2903/gid1000.
+    mkdir /data/vendor/tombstones/rfs/modem 0770 2903 system
+    mkdir /data/vendor/tombstones/rfs/lpass 0770 2903 system
+    mkdir /data/vendor/tombstones/rfs/tn 0770 2903 system
+    mkdir /data/vendor/tombstones/rfs/slpi 0770 2903 system
+    restorecon_recursive /data/vendor/tombstones/rfs
+    start tftp_server

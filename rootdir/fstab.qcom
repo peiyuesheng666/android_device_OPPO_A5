@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+/dev/block/platform/soc/7824900.sdhci/by-name/system   /system  ext4 ro                             wait,first_stage_mount
+/dev/block/platform/soc/7824900.sdhci/by-name/system   /system  erofs ro                            wait,first_stage_mount
+/dev/block/platform/soc/7824900.sdhci/by-name/vendor   /vendor  ext4 ro                             wait,first_stage_mount
+/dev/block/platform/soc/7824900.sdhci/by-name/cache    /cache   ext4 nosuid,nodev,noatime             wait,first_stage_mount
+# A5 userdata: ext4 first, F2FS fallback; never format or resize at boot.
+/dev/block/platform/soc/7824900.sdhci/by-name/userdata /data    ext4 nosuid,nodev,noatime,nodiscard  wait,sysfs_path=/dev/a5-emmc
+/dev/block/platform/soc/7824900.sdhci/by-name/userdata /data    f2fs nosuid,nodev,noatime,nodiscard  wait,sysfs_path=/dev/a5-emmc
+/dev/block/platform/soc/7824900.sdhci/by-name/misc     /misc    emmc defaults                        defaults
+/dev/block/platform/soc/7824900.sdhci/by-name/boot     /boot    emmc defaults                        defaults
+/dev/block/platform/soc/7824900.sdhci/by-name/recovery /recovery emmc defaults                       defaults
+/dev/block/platform/soc/7824900.sdhci/by-name/modem /vendor/firmware_mnt vfat ro,shortname=lower,uid=1000,gid=1000,dmask=227,fmask=337,context=u:object_r:firmware_file:s0 wait
+/dev/block/platform/soc/7824900.sdhci/by-name/dsp /vendor/dsp ext4 ro,nosuid,nodev wait
+/dev/block/platform/soc/7824900.sdhci/by-name/persist /mnt/vendor/persist ext4 nosuid,nodev,noatime wait
+/devices/platform/soc/7864900.sdhci/mmc_host* auto auto defaults voldmanaged=sdcard1:auto
+/devices/platform/soc/7000000.ssusb/7000000.dwc3/xhci-hcd.0.auto* auto auto defaults voldmanaged=usbotg:auto
+
+# A.35 4 GB model: RAM-only LZ4 swap, no userdata backing file.
+/dev/block/zram0 none swap defaults wait,zramsize=2684354560,swapprio=32758

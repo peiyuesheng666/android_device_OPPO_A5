@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+service hwcomposer-2-3 /vendor/bin/hw/vendor.oppo.pbam00.graphics.composer@2.3-service
+    class hal animation
+    user system
+    group graphics drmrpc
+    capabilities SYS_NICE
+    interface android.hardware.graphics.composer@2.1::IComposer default
+    interface android.hardware.graphics.composer@2.2::IComposer default
+    interface android.hardware.graphics.composer@2.3::IComposer default
+    onrestart restart surfaceflinger
+

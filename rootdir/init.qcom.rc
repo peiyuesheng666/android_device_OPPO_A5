@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+# Imported by Android init using androidboot.hardware=qcom.
+# Parse A5 descriptor actions before the common USB binding actions.
+import /vendor/etc/init/hw/init.pbam00.usb.rc
+on early-init
+    # Legacy A.35 vendor components still use the bootdevice alias.
+    symlink /dev/block/platform/soc/7824900.sdhci /dev/block/bootdevice
+    mkdir /mnt/vendor/persist 0755 root root
+
+on fs
+    mount_all /vendor/etc/fstab.qcom --early
+
+on late-fs
+    mount_all /vendor/etc/fstab.qcom --late
+
+on post-fs-data
+    mkdir /data/vendor 0771 root root
+    restorecon /data/vendor
+
+on early-boot
+    # A.35 starts the ADSP after firmware mounts. The 4.19 loader exposes the
+    # same entry point; merely starting adsprpcd does not power up the DSP.
+    write /sys/kernel/boot_adsp/boot 1
+    # The stock early-boot script grants these legacy framebuffer controls to
+    # the composer. Without it SDM logs an open failure for idle_time every
+    # frame and cannot program the panel idle mode.
+    chown system graphics /sys/class/graphics/fb0/idle_time
+    chmod 0664 /sys/class/graphics/fb0/idle_time
+    chown system graphics /sys/class/graphics/fb0/dynamic_fps
+    chmod 0664 /sys/class/graphics/fb0/dynamic_fps
+    chown system graphics /sys/class/graphics/fb0/dyn_pu
+    chmod 0664 /sys/class/graphics/fb0/dyn_pu
+    chown system graphics /sys/class/graphics/fb0/modes
+    chmod 0664 /sys/class/graphics/fb0/modes
+    chown system graphics /sys/class/graphics/fb0/mode
+    chmod 0664 /sys/class/graphics/fb0/mode
+    chown system graphics /sys/class/graphics/fb0/msm_cmd_autorefresh_en
+    chmod 0664 /sys/class/graphics/fb0/msm_cmd_autorefresh_en
+    chown system system /sys/class/timed_output/vibrator/enable
+    chmod 0660 /sys/class/timed_output/vibrator/enable
+
+# Userspace liblog writes native pmsg records on debuggable builds once the
+# kernel exposes /dev/pmsg0. No duplicate logcat service is needed.
+
+# Run the board setup before allowing the original performance daemon to start.
+on early-boot
+    start vendor.a5-post-boot
+
+service vendor.a5-post-boot /vendor/bin/init.qcom.post_boot.sh
+    class core
+    user root
+    group root system
+    disabled
+    oneshot
+
+# Restore the board's omitted RAM compression before starting applications.
+on post-fs
+    write /sys/block/zram0/comp_algorithm lz4
+    swapon_all /vendor/etc/fstab.qcom
+    # This 4.19 VM accepts 0..100; the original 4.9 value 160 is invalid here.
+    write /proc/sys/vm/swappiness 100

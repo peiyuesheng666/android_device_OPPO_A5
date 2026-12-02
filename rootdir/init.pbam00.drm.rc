@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# Original A.35 factory; normal class-hal startup and explicit interface retries.
+service drm-widevine-hal-1-0 /vendor/bin/hw/android.hardware.drm@1.0-service.widevine
+    class hal
+    user media
+    group mediadrm drmrpc
+    ioprio rt 4
+    interface android.hardware.drm@1.0::IDrmFactory widevine
+    interface android.hardware.drm@1.0::ICryptoFactory widevine

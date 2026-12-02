@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+cc_binary {
+    name: "init_first_stage.pbam00",
+    defaults: ["init_first_stage_defaults"],
+    stem: "init",
+    install_in_root: false,
+    installable: false,
+    include_dirs: ["system/core/init"],
+    srcs: [
+        "first_stage_mount_android.cpp",
+        "snapuserd_transition.cpp",
+        "metadata_exec.cpp",
+    ],
+    // Use the public ramdisk unwindstack variant (DEX disabled), including
+    // its real whole-static ZSTD implementation. Crypto is provided explicitly
+    // by the A5-owned archive under the existing permitted vendor namespace.
+    exclude_static_libs: ["libcrypto_static", "libunwindstack_no_dex"],
+    static_libs: [
+        "libgsi", "liblp", "liblz4", "libprotobuf-cpp-lite",
+        "libsnapshot_cow", "libsnapshot_init", "update_metadata-protos",
+        "libunwindstack",
+        "//vendor/oppo/PBAM00:libpbam00_boot_crypto",
+    ],
+    ldflags: ["-Wl,--wrap=execv"],
+}
+
+// Use the supported source/prebuilt selector, so the platform first-stage
+// installer is actually replaced instead of emitting a second /init recipe.
+// The original module name is required by the existing root-install policy.
+soong_config_module_type {
+    name: "pbam00_first_stage_prebuilt",
+    module_type: "cc_prebuilt_binary",
+    config_namespace: "PBAM00",
+    bool_variables: ["shared_boot_init"],
+    properties: ["enabled"],
+}
+
+pbam00_first_stage_prebuilt {
+    name: "init_first_stage",
+    enabled: false,
+    soong_config_variables: {
+        shared_boot_init: {
+            enabled: true,
+        },
+    },
+    prefer: true,
+    srcs: [":init_first_stage.pbam00"],
+    stem: "init",
+    compile_multilib: "first",
+    static_executable: true,
+    system_shared_libs: [],
+    stl: "none",
+    strip: {
+        none: true,
+    },
+    install_in_root: true,
+    ramdisk: true,
+    required: ["adb_debug.prop"],
+}

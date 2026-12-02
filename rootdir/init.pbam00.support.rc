@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: Apache-2.0
+# Services selected from A.35, without its factory tests or module loader.
+service pbam00-camera-algo /vendor/bin/oppoalgo_daemon
+    class hal
+    user cameraserver
+    group camera system graphics audio input
+
+service qseecomd /vendor/bin/qseecomd
+    class early_hal
+    user root
+    group root
+
+service adsprpcd /vendor/bin/adsprpcd
+    class main
+    user media
+    group media
+
+service per_mgr /vendor/bin/pm-service
+    class core
+    user system
+    group system net_raw
+
+service per_proxy /vendor/bin/pm-proxy
+    class core
+    user system
+    group system
+    disabled
+
+on property:init.svc.per_mgr=running
+    start per_proxy
+
+service rmt_storage /vendor/bin/rmt_storage
+    class core
+    user root
+    shutdown critical
+    ioprio rt 0
+
+service tftp_server /vendor/bin/tftp_server
+    class core
+    user root
+    # Its dedicated post-fs-data action prepares RFS paths before starting it.
+    disabled
+
+service wcnss-service /vendor/bin/wcnss_service
+    class main
+    user system
+    group system wifi radio
+    oneshot
+
+service start_hci_filter /vendor/bin/wcnss_filter
+    class late_start
+    user bluetooth
+    group bluetooth 2901 system wakelock
+    disabled
+
+on property:wc_transport.start_hci=true
+    start start_hci_filter
+
+on property:wc_transport.start_hci=false
+    stop start_hci_filter
+
+service sensors /vendor/bin/sensors.qcom
+    class main
+    user root
+    group root system input wakelock
+    disabled
+
+on post-fs-data
+    mkdir /mnt/vendor/persist/sensors 0770 system system
+    mkdir /mnt/vendor/persist/sensors/registry 0770 system system
+    mkdir /mnt/vendor/persist/sensors/registry/registry 0770 system system
+    mkdir /data/vendor/sensors 0770 system system
+    mkdir /data/vendor/camera 0770 camera camera
+    mkdir /data/vendor/audio 0770 audioserver audio
+    mkdir /data/vendor/radio 0770 radio radio
+    mkdir /data/vendor/wifi 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa 0770 wifi wifi
+    mkdir /data/vendor/bluetooth 0770 bluetooth bluetooth
+    restorecon_recursive /data/vendor/sensors /data/vendor/camera /data/vendor/audio /data/vendor/radio /data/vendor/wifi /data/vendor/bluetooth
+
+on property:sys.boot_completed=1
+    write /sys/kernel/a5_bootguard/boot_completed 1
+    start sensors
+
+service netmgrd /vendor/bin/netmgrd
+    class main
+    user root
+    group radio inet net_raw
+
+service thermal-engine /vendor/bin/thermal-engine
+    class main
+    user system
+    group system
+
+# A.35 supplies one SIM through each rild process (three-argument callback ABI).
+service ril-daemon2 /vendor/bin/hw/rild -c 2
+    class main
+    user radio
+    group radio cache inet misc audio log readproc wakelock 2901 net_raw
+    capabilities BLOCK_SUSPEND NET_ADMIN NET_RAW
+

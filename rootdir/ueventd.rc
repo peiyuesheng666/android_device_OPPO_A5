@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: Apache-2.0
+# PBAM00 A.35 graphics nodes; do not import the stock diagnostic permissions.
+/dev/kgsl-3d0      0666 system system
+/dev/ion           0664 system system
+/dev/graphics/fb0  0660 system graphics
+/dev/mdss_rotator  0660 system graphics
+
+# A.35 device nodes used by the selected hardware services.
+/dev/qseecom       0660 system drmrpc
+/dev/adsprpc-smd   0664 system system
+# A.35 libadsprpc prefers this node for the trusted DSP listener. Without an
+# explicit rule it stays root:root 0600 and the media daemon falls back to the
+# untrusted node, whose attach ioctls are deliberately rejected by 4.19.
+/dev/adsprpc-smd-secure 0660 media system
+/dev/sdsprpc-smd   0660 system system
+/dev/msm_dsps      0660 system system
+/dev/sensors       0660 system system
+/dev/smd7          0660 bluetooth bluetooth
+/dev/smd2          0660 bluetooth bluetooth
+/dev/smd3          0660 bluetooth bluetooth
+/dev/btpower       0660 bluetooth system
+/dev/wcnss_wlan    0660 system system
+/dev/wcnss_ctrl    0660 system system
+/dev/wlan          0660 wifi wifi
+/dev/ipa           0660 radio radio
+/dev/wwan_ioctl    0660 radio radio
+/dev/ipaNatTable   0660 radio radio
+/dev/smd_cxm_qmi   0640 radio radio
+/dev/smdcntl*      0640 radio radio
+/dev/smdcnt_rev*   0640 radio radio
+/dev/rmnet_mux_ctrl 0640 radio radio
+/dev/subsys_*      0640 system system
+/dev/video*        0660 system camera
+/dev/media*        0660 system camera
+/dev/v4l-subdev*   0660 system camera
+/dev/msm_camera/*  0660 system camera
+# A.35 JPEG hardware engines are separate character devices.
+/dev/jpeg0         0660 system camera
+/dev/jpeg1         0660 system camera
+/dev/jpeg2         0660 system camera
+/dev/jpeg3         0660 system camera
+/dev/msm_audio_cal 0660 system audio
+/dev/msm_rtac      0660 system audio
+/dev/msm_pcm*      0660 system audio
+/dev/msm_mvs       0660 system audio
+/dev/msm_hweffects 0660 system audio
+/dev/avtimer       0660 system audio
+/dev/vm_bms        0660 system system
+/dev/battery_data  0660 system system
