@@ -1,0 +1,172 @@
+[
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/QtiAllocator.cpp",
+    "destination": "gralloc/QtiAllocator.cpp",
+    "sha256": "58bf82dfdfff38232eb9b505d9288118dcbeef835c5d5e29519c80b9db9b2984"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/QtiMapper.cpp",
+    "destination": "gralloc/QtiMapper.cpp",
+    "sha256": "6aafd81ee9c0ad797c6c0c0b553c76ad5590cd384ae33e561c3754620e73cd81"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/QtiMapper4.cpp",
+    "destination": "gralloc/QtiMapper4.cpp",
+    "sha256": "6621e669b7c8cddc84b54412f0913a5a3124d5737eec625ce107adb976851764"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/QtiMapperExtensions.cpp",
+    "destination": "gralloc/QtiMapperExtensions.cpp",
+    "sha256": "bf31236fad44bf8b768a249038158580be20a481f2f7790d5f57a01a78de7c57"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_adreno_info.cpp",
+    "destination": "gralloc/gr_adreno_info.cpp",
+    "sha256": "9885e38c89169fc7c7913a7cac1909adf76dea094ca462d6cf153c8e48a35ba3"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_allocator.cpp",
+    "destination": "gralloc/gr_allocator.cpp",
+    "sha256": "c8d9912c12ce945b0dd1b41e3e21b49dd4bc4ae21be734b018391301b3c64b59"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_buf_mgr.cpp",
+    "destination": "gralloc/gr_buf_mgr.cpp",
+    "sha256": "ca6002d9cb54c237657bc66d925ccdf3021227722d295e1dd3152d90cb0cef8c"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_device_impl.cpp",
+    "destination": "gralloc/gr_device_impl.cpp",
+    "sha256": "91b55b01205d4fe030b89f7012bc3cbf1065e95c9fab53c4d1d99125e534c5d4"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_ion_alloc.cpp",
+    "destination": "gralloc/gr_ion_alloc.cpp",
+    "sha256": "8641f8cae95622cb7af928a23c86499d72cf8b00abf8286a3a7865d2564e459b"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_utils.cpp",
+    "destination": "gralloc/gr_utils.cpp",
+    "sha256": "30785ee0a0ea17543e3d0366dfb58040d31faf9ff574e2f6f224de69558147ef"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/service.cpp",
+    "destination": "gralloc/service.cpp",
+    "sha256": "4e5147484575be356e30f05a47909c736f3a7ffe362622b49d6a1356065f3db3"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/QtiAllocator.h",
+    "destination": "gralloc/QtiAllocator.h",
+    "sha256": "d6eee109058709a77d5823806284e24cdc4999c5b81b19dc5c2b485b640581e2"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/QtiMapper.h",
+    "destination": "gralloc/QtiMapper.h",
+    "sha256": "f18eb5b38ab4c83429192d5639a0491a15addc45a852ff5879e4171bbd486a4a"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/QtiMapper4.h",
+    "destination": "gralloc/QtiMapper4.h",
+    "sha256": "70e0dc774c2946716c0a3cdfe4a86c9df10902b1763bd0bee885df3be24be5ac"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/QtiMapperExtensions.h",
+    "destination": "gralloc/QtiMapperExtensions.h",
+    "sha256": "bb6c5f7aa3f564b1d64b1e90ba4dc81de773f70a71ce123c5a836d017ba8e5bf"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_adreno_info.h",
+    "destination": "gralloc/gr_adreno_info.h",
+    "sha256": "9c8142e546e7cd4a1ab4935d68116d8f236e9bac763ab30fdd2fed99a3dfbfce"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_allocator.h",
+    "destination": "gralloc/gr_allocator.h",
+    "sha256": "6336920104f0c86bde9b8e35ee134cac03dfd9830fbdcecb486acad45a14a087"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_buf_descriptor.h",
+    "destination": "gralloc/gr_buf_descriptor.h",
+    "sha256": "2a2e47487748f64e5c19394f63607db43e1d6433c8db85e613888081c285e859"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_buf_mgr.h",
+    "destination": "gralloc/gr_buf_mgr.h",
+    "sha256": "8b88d0d13ee30ff76daa6abfb389db33536a412cc61345c007d8c768f101b5c2"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_device_impl.h",
+    "destination": "gralloc/gr_device_impl.h",
+    "sha256": "a6a6aca039d5725cb3432d62f6491813e828e7b72d07d919195b15a152fc4bfa"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_ion_alloc.h",
+    "destination": "gralloc/gr_ion_alloc.h",
+    "sha256": "c6bed378adb217da02d5977250f901f6ee10ce9b827802fd0f48cfedab526419"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/hardware/qcom-caf/sdm660/display/gralloc/gr_utils.h",
+    "destination": "gralloc/gr_utils.h",
+    "sha256": "a5b02299378d9eb86c43cd9efb2557b6288a0467ec4a87ca73f66e6e314140e4"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/commonsys-intf/display/gralloc/QtiGralloc.h",
+    "destination": "include/QtiGralloc.h",
+    "sha256": "ee1b97abc2238d426b40e3972c529033e65829cff0371bcbd7b1f729ad753e02"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/commonsys-intf/display/gralloc/QtiGrallocDefs.h",
+    "destination": "include/QtiGrallocDefs.h",
+    "sha256": "d013d916f4d3d76efecae4349c8236d680bed54cec47ce8154b8f1a2b71943c4"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/commonsys-intf/display/gralloc/QtiGrallocMetadata.h",
+    "destination": "include/QtiGrallocMetadata.h",
+    "sha256": "3d3a3feb2eaa6cf40177027997fd9bc96b92971534fcc4dfaa5022b2d214bce6"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/commonsys-intf/display/gralloc/QtiGrallocPriv.h",
+    "destination": "include/QtiGrallocPriv.h",
+    "sha256": "c86ef8f005bb466ef224a746a93e5196ad95f8497d9f08592a71762910b8f4cd"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/commonsys-intf/display/gralloc/color_extensions.h",
+    "destination": "include/color_extensions.h",
+    "sha256": "3f2976f0083b26e0f57918e25b54ec8ec2586ced9db39aacf80a51f28c05a883"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/commonsys-intf/display/gralloc/gr_priv_handle.h",
+    "destination": "include/gr_priv_handle.h",
+    "sha256": "419f04869830617d44c0cc35ff4c21f5d6b2f1d95511ddfdcdc7912c6c0dbefa"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/commonsys-intf/display/gralloc/gralloc_priv.h",
+    "destination": "include/gralloc_priv.h",
+    "sha256": "f2903b0e7728436afccd848558027e93f52c61e8495d0d913ca2df6aa1656c78"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/commonsys-intf/display/libqdmetadata/qdMetaData.h",
+    "destination": "include/qdMetaData.h",
+    "sha256": "70cbefa25b56af82b6d37e220412c4d00f767b18f66befa7fe16d62f83f6a726"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/commonsys-intf/display/libqdmetadata/qd_utils.h",
+    "destination": "include/qd_utils.h",
+    "sha256": "e0fec243fc6cb50c68d0b56eca9476dc2fa7d2cf8863257172fc329c592c97ca"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/display/gralloc/QtiGralloc.cpp",
+    "destination": "common/QtiGralloc.cpp",
+    "sha256": "8fd88088d268ec36bb2bd27acdb0c1ae7f722be4119c973a546f9d6520acd33a"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/display/libqdmetadata/qdMetaData.cpp",
+    "destination": "qdmetadata/qdMetaData.cpp",
+    "sha256": "29a3b65a742b679a5b0bd9b1656e1db15fef5c9550d5ce6ed39c73901a98fcda"
+  },
+  {
+    "source": "/root/sheng-pixelos/android/vendor/qcom/opensource/display/libqdmetadata/qd_utils.cpp",
+    "destination": "qdmetadata/qd_utils.cpp",
+    "sha256": "2a59aeed7dda169b24d2389485b55b64e2ca60569610ef7261d4924db8084820"
+  }
+]

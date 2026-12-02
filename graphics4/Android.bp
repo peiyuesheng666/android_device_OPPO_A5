@@ -1,0 +1,99 @@
+// A5 ABI25 implementation. Keep private gralloc/metadata symbols within each
+// frontend: A.35 GPU/HWC libraries use a different, smaller metadata layout.
+cc_defaults {
+    name: "pbam00_graphics4_defaults",
+    vendor: true,
+    cpp_std: "c++17",
+    local_include_dirs: [
+        "include",
+        "gralloc",
+        "qdmetadata",
+        "hidl",
+    ],
+    header_libs: [
+        "//hardware/qcom-caf/sdm660:display_headers",
+        "qti_kernel_headers",
+    ],
+    include_dirs: [
+        "system/memory/libion/include",
+        "system/memory/libion/kernel-headers",
+    ],
+    cflags: [
+        "-DLOG_TAG=\"qdgralloc\"",
+        "-D__QTI_DISPLAY_GRALLOC__",
+        "-DTARGET_USES_GRALLOC4",
+        "-DDRM_FORMAT_MOD_QCOM_DX=fourcc_mod_code(QCOM, 0x2)",
+        "-DDRM_FORMAT_MOD_QCOM_TIGHT=fourcc_mod_code(QCOM, 0x4)",
+        "-DDRM_FORMAT_MOD_QCOM_TILE=fourcc_mod_code(QCOM, 0x8)",
+        "-Wno-sign-conversion",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-Wno-inconsistent-missing-override",
+    ],
+    shared_libs: [
+        "libbase",
+        "libcutils",
+        "libdl",
+        "libgralloctypes",
+        "libhardware",
+        "libhidlbase",
+        "libion",
+        "liblog",
+        "libsync",
+        "libutils",
+        "android.hardware.graphics.common@1.0",
+        "android.hardware.graphics.common@1.1",
+        "android.hardware.graphics.common@1.2",
+        "android.hardware.graphics.mapper@2.0",
+        "android.hardware.graphics.mapper@2.1",
+        "android.hardware.graphics.mapper@3.0",
+        "android.hardware.graphics.mapper@4.0",
+    ],
+    srcs: [
+        "gralloc/gr_allocator.cpp",
+        "gralloc/gr_buf_mgr.cpp",
+        "gralloc/gr_ion_alloc.cpp",
+        "gralloc/gr_utils.cpp",
+        "gralloc/gr_adreno_info.cpp",
+        "common/QtiGralloc.cpp",
+        "qdmetadata/qdMetaData.cpp",
+        "qdmetadata/qd_utils.cpp",
+    ],
+    ldflags: ["-Wl,-Bsymbolic-functions"],
+}
+
+cc_library_shared {
+    name: "pbam00_graphics_mapper4",
+    stem: "android.hardware.graphics.mapper@4.0-impl-qti-display",
+    defaults: ["pbam00_graphics4_defaults"],
+    compile_multilib: "both",
+    relative_install_path: "hw",
+    version_script: "mapper.exports",
+    srcs: [
+        "gralloc/QtiMapper4.cpp",
+        "gralloc/QtiMapperExtensions.cpp",
+        "hidl-src/vendor/qti/hardware/display/mapper/4.0/QtiMapperAll.cpp",
+        "hidl-src/vendor/qti/hardware/display/mapperextensions/1.0/QtiMapperExtensionsAll.cpp",
+        "hidl-src/vendor/qti/hardware/display/mapperextensions/1.0/types.cpp",
+        "hidl-src/vendor/qti/hardware/display/mapperextensions/1.1/QtiMapperExtensionsAll.cpp",
+    ],
+}
+
+cc_binary {
+    name: "pbam00_graphics_allocator4",
+    stem: "vendor.qti.hardware.display.allocator-service",
+    defaults: ["pbam00_graphics4_defaults"],
+    compile_multilib: "64",
+    relative_install_path: "hw",
+    srcs: [
+        "gralloc/QtiAllocator.cpp",
+        "gralloc/service.cpp",
+        "hidl-src/vendor/qti/hardware/display/allocator/3.0/QtiAllocatorAll.cpp",
+        "hidl-src/vendor/qti/hardware/display/allocator/4.0/QtiAllocatorAll.cpp",
+    ],
+    shared_libs: [
+        "android.hardware.graphics.allocator@3.0",
+        "android.hardware.graphics.allocator@4.0",
+    ],
+    init_rc: ["vendor.qti.hardware.display.allocator-service.rc"],
+}
