@@ -1,0 +1,29 @@
+# PBAM00 4.19 kernel USB and board setup; recovery only.
+on early-init
+    setprop sys.usb.configfs 1
+    setprop sys.usb.controller 7000000.dwc3
+    setprop sys.usb.ffs.aio_compat 1
+
+on init
+    symlink /dev/block/platform/soc/7824900.sdhci /dev/block/bootdevice
+    write /sys/class/leds/lcd-backlight/brightness 1400
+
+on boot
+    setprop service.adb.root 1
+    setprop sys.usb.config adb
+
+# Mount a second FunctionFS instance only when fastbootd is requested.
+on property:sys.usb.config=fastboot
+    mkdir /dev/usb-ffs/fastboot 0770 system system
+    mount functionfs fastboot /dev/usb-ffs/fastboot rmode=0770,fmode=0660,uid=1000,gid=1000
+
+# Persist USB startup evidence even when the host cannot enumerate this recovery.
+service a5-recovery-usb-log /system/bin/sh /system/bin/a5-recovery-usb-log.sh
+    disabled
+    oneshot
+    user root
+    group root shell log
+    seclabel u:r:su:s0
+
+on boot
+    start a5-recovery-usb-log

@@ -1,0 +1,2 @@
+import /init.recovery.pbam00_rescue.rc
+import /init.recovery.pbam00_usb.rc

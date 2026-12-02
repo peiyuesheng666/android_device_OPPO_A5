@@ -1,0 +1,99 @@
+{
+  "runtime_verified_as_orangefox": false,
+  "source": "device/oppo/PBAM00/recovery",
+  "description": "Standalone copies of the existing A5 4.19 recovery kernel and A5 recovery touch firmware",
+  "files": {
+    "recovery/root/vendor/firmware/tp/18031/LIMIT_NF_NT36525_TIANMA.img": {
+      "bytes": 33428,
+      "sha256": "ed92a65642714823e7d1dbb40ad489900541daf7e85dd7bd21c035742f9a20b4"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_NT_NF36672_HUAXING.bin": {
+      "bytes": 118992,
+      "sha256": "a000f183708aaede35c33efd7b8b702baad22b5cb5961b920c5eb926c468a896"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_NF_NT36525_INNOLUX.bin": {
+      "bytes": 118992,
+      "sha256": "2f4f2e34f85656f81634acfaa233834b43c43b5e88e2f26089addbe6b68133c4"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_NF_NT36525_TIANMA.bin": {
+      "bytes": 118992,
+      "sha256": "23653836c1212a064d9918748dffd424eb75af187c4e98c506686a18f90af2e8"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_NF_ILI9881H_INNOLUX.bin": {
+      "bytes": 310544,
+      "sha256": "38ffda0d65ee92c26e47ba9bb3309b615831ced8cb5a87bff7d93ca87f470e02"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_S6D7AT0_BOE_FAE.bin": {
+      "bytes": 120144,
+      "sha256": "eedfd536a2aee496357fdedc7b64559e922933159ed404b82de74f86c85b91ce"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_NF_NT36525_AUO_TEST.bin": {
+      "bytes": 118784,
+      "sha256": "4d41995ae89a43a8ad2ee29254d51a59418ffc29b825a084c6a11b733583f78e"
+    },
+    "prebuilt/kernel-provenance.json": {
+      "bytes": 2664,
+      "sha256": "d04c112b5f360233b94a37d0098300cff360dc6a83149e21483aef77cd202e1a"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_NF_NT36525_INNOLUX_TEST.bin": {
+      "bytes": 118784,
+      "sha256": "9113457e82ec6dd515457053cbdfb4edb0c8bc89ac2bcae15889646cf18d4d51"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_S6D7AT0_TIANMA.bin": {
+      "bytes": 120352,
+      "sha256": "2606ade3a5e8e6001459906f952c688982ae7f9b2b6bba5f77a1219f80075b76"
+    },
+    "prebuilt/Image.gz-dtb": {
+      "bytes": 15154311,
+      "sha256": "c7acd98d3c79c63ecf0eb4c1af04782575bfd1a3d6c117a9755ffc49a0a377c8"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_S6D7AT0_TIANMA_FAE.bin": {
+      "bytes": 120144,
+      "sha256": "63a53a320fc72e7a8e43c26023b7988660c2517886c615ada1629ec4a6d9d594"
+    },
+    "recovery/root/vendor/firmware/tp/18031/LIMIT_S6D7AT0_BOE.img": {
+      "bytes": 9372,
+      "sha256": "4fa4d1ed034fd5967f711beddde67229dbff17106709916e5296349694f1136d"
+    },
+    "recovery/root/vendor/firmware/tp/18031/LIMIT_NT36525_TIANMA.img": {
+      "bytes": 9372,
+      "sha256": "4fa4d1ed034fd5967f711beddde67229dbff17106709916e5296349694f1136d"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_NF_NT36525_TIANMA_TEST.bin": {
+      "bytes": 118784,
+      "sha256": "d93df24dd75360025f5c5e422b0a86794f53b7f48d9c749f0f53bc2ea6eb027d"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_S6D7AT0_BOE.bin": {
+      "bytes": 120352,
+      "sha256": "c624c316bdad72ac7ad1fac00f53b71393156b0fcc4c4c73a4f997da22315943"
+    },
+    "recovery/root/vendor/firmware/tp/18031/LIMIT_NF_NT36525_AUO.img": {
+      "bytes": 33428,
+      "sha256": "89ca41573c32ba7dff5895bddafec24582863574e8290f34e32ba6bb82f2ecc9"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_NF_ILI9881H_INNOLUX_FAE.bin": {
+      "bytes": 310336,
+      "sha256": "7e8ab45a601799ca9409f252958dab8cb6f0abba5ace416d0224bba99428678d"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_NT36525_TIANMA.bin": {
+      "bytes": 118992,
+      "sha256": "c34a32aa25bafc6e61528d71b7f10f98dd24893aa5ab70bbf7ff690c2613a663"
+    },
+    "recovery/root/vendor/firmware/tp/18031/LIMIT_NF_NT36525_INNOLUX.img": {
+      "bytes": 33428,
+      "sha256": "5acae3693d21d600aaaee711485c9c1f7feecf1ad4f303778fb960ae7b86a3a9"
+    },
+    "recovery/root/vendor/firmware/tp/18031/FW_NF_NT36525_AUO.bin": {
+      "bytes": 118992,
+      "sha256": "3fdb3f4ab62e8104ad996708622be7d1e48cdfa20593f3b1956028f0a7349d0b"
+    },
+    "recovery/root/vendor/firmware/tp/18031/LIMIT_NF_ILI9881H_INNOLUX.ini": {
+      "bytes": 81709,
+      "sha256": "ae87104a91a6dd2fd3b864d8b769fc382d392d98252d89aded7a93deb2f3ddce"
+    },
+    "recovery/root/vendor/firmware/tp/18031/LIMIT_S6D7AT0_TIANMA.img": {
+      "bytes": 9372,
+      "sha256": "4fa4d1ed034fd5967f711beddde67229dbff17106709916e5296349694f1136d"
+    }
+  }
+}

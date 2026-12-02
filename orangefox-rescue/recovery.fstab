@@ -1,0 +1,3 @@
+# OPPO A5 minimal rescue profile intentionally maps NO physical partitions.
+# Logs/settings are temporary memory; failed-system logdump/pstore is preserved.
+# Do not add storage, crypto, backup, formatting or installer routes implicitly.
