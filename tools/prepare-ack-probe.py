@@ -96,7 +96,7 @@ def main():
                'firmware_class.path=/vendor/firmware pstore.compress=none '
                'ramoops.mem_address=0x93f00000 ramoops.mem_size=0x100000 ramoops.record_size=0x20000 '
                'ramoops.console_size=0x20000 ramoops.pmsg_size=0x20000 ramoops.ftrace_size=0x1000 '
-               'ramoops.ecc=0 ramoops.mem_type=0 a5logpart=1 a5bootguard=0 panic=5 oops=panic')
+               'ramoops.ecc=0 ramoops.mem_type=0 a5logpart=1 a5bootguard=80 panic=5 oops=panic initcall_debug loglevel=8')
     (args.output_dir / 'Image.gz-dtb').write_bytes(kernel)
     (args.output_dir / 'ramdisk.gz').write_bytes(ramdisk)
     (args.output_dir / 'cmdline.txt').write_text(cmdline + '\n')
@@ -123,7 +123,7 @@ def main():
               'cmdline': cmdline, 'ramoops_address': '0x93f00000', 'output': str(output),
               'image_bytes': PARTITION_BYTES, 'image_sha256': sha(output.read_bytes()),
               'intended_partition': 'boot/mmcblk0p27', 'device_writes': False, 'recovery_partition_written': False,
-              'runtime_verified': False}
+              'runtime_verified': False, 'bootguard_seconds': 80, 'probe_expected_to_return_recovery': True}
     (args.output_dir / 'manifest.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report, indent=2))
 

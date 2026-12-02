@@ -52,11 +52,11 @@ BOARD_MKBOOTIMG_ARGS += --header_version 0 --kernel_offset 0x00008000
 BOARD_MKBOOTIMG_ARGS += --ramdisk_offset 0x01000000 --second_offset 0x00f00000 --tags_offset 0x00000100
 BOARD_KERNEL_CMDLINE := console=ttyMSM0,115200,n8 androidboot.console=ttyMSM0 androidboot.hardware=qcom androidboot.bootdevice=7824900.sdhci
 BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/firmware sdhci_msm.bus_mode=4 pstore.compress=none
-BOARD_KERNEL_CMDLINE += ramoops.mem_address=0x91400000 ramoops.mem_size=0x100000 ramoops.record_size=0x20000 ramoops.dump_oops=1
+BOARD_KERNEL_CMDLINE += ramoops.mem_address=0x93f00000 ramoops.mem_size=0x100000 ramoops.record_size=0x20000 ramoops.dump_oops=1
 # Match the A5 DT fallback, including the driver's previously implicit defaults.
 BOARD_KERNEL_CMDLINE += ramoops.ftrace_size=0x1000 ramoops.ecc=0 ramoops.mem_type=0
-# Keep persistent logs, but do not arm the removed automatic recovery watchdog.
-BOARD_KERNEL_CMDLINE += ramoops.console_size=0x20000 ramoops.pmsg_size=0x20000 a5logpart=1 a5bootguard=0 panic=5 oops=panic
+# Explicit A5 80-second boot deadline; sys.boot_completed disarms it.
+BOARD_KERNEL_CMDLINE += ramoops.console_size=0x20000 ramoops.pmsg_size=0x20000 a5logpart=1 a5bootguard=80 panic=5 oops=panic
 
 BOARD_FLASH_BLOCK_SIZE := 131072
 BOARD_BOOTIMAGE_PARTITION_SIZE := 67108864
