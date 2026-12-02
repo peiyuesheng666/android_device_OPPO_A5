@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: Apache-2.0
+// Keep the mapper-aware frontend in the board directory so all source paths
+// stay within the module. device.mk installs its board init configuration.
+cc_binary {
+    name: "pbam00_graphics_composer23",
+    stem: "vendor.oppo.pbam00.graphics.composer@2.3-service",
+    overrides: ["android.hardware.graphics.composer@2.3-service"],
+    vendor: true,
+    compile_multilib: "64",
+    relative_install_path: "hw",
+    defaults: ["hidl_defaults"],
+    srcs: ["composer/service.cpp"],
+    header_libs: ["android.hardware.graphics.composer@2.3-passthrough"],
+    shared_libs: [
+        "android.hardware.graphics.composer@2.1",
+        "android.hardware.graphics.composer@2.2",
+        "android.hardware.graphics.composer@2.3",
+        "android.hardware.graphics.composer@2.1-resources",
+        "android.hardware.graphics.composer@2.2-resources",
+        "libbase", "libbinder", "libcutils", "libfmq", "libhardware",
+        "libhidlbase", "libhwc2on1adapter", "libhwc2onfbadapter", "liblog",
+        "libsync", "libutils",
+    ],
+}
+
+// Selected only by this board's explicit bring-up debug switch. Exporting the
+// header through init's supported vendor library hook keeps common sources intact
+// and prevents the ROM's release-property spoof from restoring ADB authentication.
+cc_library_static {
+    name: "libinit_pbam00_debug",
+    srcs: ["init/init_pbam00_debug.cpp"],
+    export_cflags: ["-include device/oppo/PBAM00/init/pbam00_debug_properties.h"],
+    cflags: ["-Wall", "-Werror"],
+    recovery_available: true,
+}
+
+cc_library_static {
+    name: "librecovery_ui_pbam00",
+    recovery_available: true,
+    defaults: ["recovery_defaults"],
+    srcs: ["recovery/recovery_ui.cpp"],
+    shared_libs: ["libbase", "librecovery_ui"],
+    static_libs: ["libminui"],
+}
+
+vintf_compatibility_matrix {
+    name: "pbam00_framework_compatibility_matrix.2.xml",
+    stem: "compatibility_matrix.2.xml",
+    srcs: ["framework-compatibility-matrix.2.xml"],
+}
+
+// A.35 HAL uses this filename; the real 4.19 Pronto module's name is wlan.
+install_symlink {
+    name: "pbam00_pronto_module_alias",
+    vendor: true,
+    installed_location: "lib/modules/pronto_wlan.ko",
+    symlink_target: "/vendor/lib/modules/wlan.ko",
+}
