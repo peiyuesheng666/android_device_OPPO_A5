@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
   <remote name="a5-github" fetch="https://github.com/" />
-  <project name="peiyuesheng666/android_device_OPPO_A5" path="device/oppo/PBAM00" remote="a5-github" revision="main" />
-  <project name="peiyuesheng666/android_vendor_OPPO_A5" path="vendor/oppo/PBAM00" remote="a5-github" revision="main" />
-  <project name="peiyuesheng666/android_kernel_OPPO_A5" path="kernel/oppo/PBAM00" remote="a5-github" revision="main" />
+  <project name="peiyuesheng666/android_device_OPPO_A5" path="device/oppo/PBAM00" remote="a5-github" revision="seventeen" />
+  <project name="peiyuesheng666/android_vendor_OPPO_A5" path="vendor/oppo/PBAM00" remote="a5-github" revision="seventeen" />
+  <project name="peiyuesheng666/android_kernel_OPPO_A5" path="kernel/oppo/PBAM00" remote="a5-github" revision="k4.19" />
   <project name="kdrag0n/proton-clang" path="prebuilts/clang/host/linux-x86/proton-a5" remote="a5-github" revision="9fb011b183fe7e69b04b873ef6533b4b077e3c5e" />
 </manifest>
