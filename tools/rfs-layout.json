@@ -1,0 +1,472 @@
+{
+  "description": "Reviewed PBAM00 A.35 original vendor RFS inode layout",
+  "build_prop_sha256": "5c53d55178b9f48ca90e7c4efe607c1136a8ef9f070be45e79e18bc818cc686f",
+  "source_vendor_sha256": "6c9fd2669cd9f5307817f15c7dacf1437949648fae9b1246f9bdc95b7c237c81",
+  "entries": {
+    "rfs": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/apq": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/apq/gnss": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/apq/gnss/hlos": {
+      "type": "symlink",
+      "target": "/persist/hlos_rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/apq/gnss/ramdumps": {
+      "type": "symlink",
+      "target": "/data/vendor/tombstones/rfs/modem",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/apq/gnss/readonly": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/apq/gnss/readonly/firmware": {
+      "type": "symlink",
+      "target": "/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/apq/gnss/readonly/vendor": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/apq/gnss/readonly/vendor/firmware": {
+      "type": "symlink",
+      "target": "/vendor/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/apq/gnss/readwrite": {
+      "type": "symlink",
+      "target": "/persist/rfs/apq/gnss",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/apq/gnss/shared": {
+      "type": "symlink",
+      "target": "/persist/rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/mdm/adsp": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/mdm/adsp/hlos": {
+      "type": "symlink",
+      "target": "/persist/hlos_rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/adsp/ramdumps": {
+      "type": "symlink",
+      "target": "/data/vendor/tombstones/rfs/lpass",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/adsp/readonly": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/mdm/adsp/readonly/firmware": {
+      "type": "symlink",
+      "target": "/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/adsp/readonly/vendor": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/mdm/adsp/readonly/vendor/firmware": {
+      "type": "symlink",
+      "target": "/vendor/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/adsp/readwrite": {
+      "type": "symlink",
+      "target": "/persist/rfs/mdm/adsp",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/adsp/shared": {
+      "type": "symlink",
+      "target": "/persist/rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/mpss": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/mdm/mpss/hlos": {
+      "type": "symlink",
+      "target": "/persist/hlos_rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/mpss/ramdumps": {
+      "type": "symlink",
+      "target": "/data/vendor/tombstones/rfs/modem",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/mpss/readonly": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/mdm/mpss/readonly/firmware": {
+      "type": "symlink",
+      "target": "/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/mpss/readonly/vendor": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/mdm/mpss/readonly/vendor/firmware": {
+      "type": "symlink",
+      "target": "/vendor/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/mpss/readwrite": {
+      "type": "symlink",
+      "target": "/persist/rfs/mdm/mpss",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/mpss/shared": {
+      "type": "symlink",
+      "target": "/persist/rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/slpi": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/mdm/slpi/hlos": {
+      "type": "symlink",
+      "target": "/persist/hlos_rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/slpi/ramdumps": {
+      "type": "symlink",
+      "target": "/data/vendor/tombstones/rfs/slpi",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/slpi/readonly": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/mdm/slpi/readonly/firmware": {
+      "type": "symlink",
+      "target": "/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/slpi/readwrite": {
+      "type": "symlink",
+      "target": "/persist/rfs/mdm/slpi",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/slpi/shared": {
+      "type": "symlink",
+      "target": "/persist/rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/tn": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/mdm/tn/hlos": {
+      "type": "symlink",
+      "target": "/persist/hlos_rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/tn/ramdumps": {
+      "type": "symlink",
+      "target": "/data/vendor/tombstones/rfs/tn",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/tn/readonly": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/mdm/tn/readonly/firmware": {
+      "type": "symlink",
+      "target": "/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/tn/readwrite": {
+      "type": "symlink",
+      "target": "/persist/rfs/mdm/tn",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/mdm/tn/shared": {
+      "type": "symlink",
+      "target": "/persist/rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/msm/adsp": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/msm/adsp/hlos": {
+      "type": "symlink",
+      "target": "/persist/hlos_rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/adsp/ramdumps": {
+      "type": "symlink",
+      "target": "/data/vendor/tombstones/rfs/lpass",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/adsp/readonly": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/msm/adsp/readonly/firmware": {
+      "type": "symlink",
+      "target": "/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/adsp/readonly/vendor": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/msm/adsp/readonly/vendor/firmware": {
+      "type": "symlink",
+      "target": "/vendor/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/adsp/readwrite": {
+      "type": "symlink",
+      "target": "/persist/rfs/msm/adsp",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/adsp/shared": {
+      "type": "symlink",
+      "target": "/persist/rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/mpss": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/msm/mpss/hlos": {
+      "type": "symlink",
+      "target": "/persist/hlos_rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/mpss/ramdumps": {
+      "type": "symlink",
+      "target": "/data/vendor/tombstones/rfs/modem",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/mpss/readonly": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/msm/mpss/readonly/firmware": {
+      "type": "symlink",
+      "target": "/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/mpss/readonly/vendor": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/msm/mpss/readonly/vendor/firmware": {
+      "type": "symlink",
+      "target": "/vendor/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/mpss/readwrite": {
+      "type": "symlink",
+      "target": "/persist/rfs/msm/mpss",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/mpss/shared": {
+      "type": "symlink",
+      "target": "/persist/rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/slpi": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/msm/slpi/hlos": {
+      "type": "symlink",
+      "target": "/persist/hlos_rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/slpi/ramdumps": {
+      "type": "symlink",
+      "target": "/data/vendor/tombstones/rfs/slpi",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/slpi/readonly": {
+      "type": "directory",
+      "uid": 0,
+      "gid": 2000,
+      "mode": "0755"
+    },
+    "rfs/msm/slpi/readonly/firmware": {
+      "type": "symlink",
+      "target": "/firmware",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/slpi/readwrite": {
+      "type": "symlink",
+      "target": "/persist/rfs/msm/slpi",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    },
+    "rfs/msm/slpi/shared": {
+      "type": "symlink",
+      "target": "/persist/rfs/shared",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0777"
+    }
+  }
+}

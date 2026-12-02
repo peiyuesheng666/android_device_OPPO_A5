@@ -1,0 +1,15 @@
+# Explicit runtime-loaded libraries and service roots for the first display stack.
+# A5's source composer 2.3 imports through GraphicBufferMapper/mapper4.
+# Keep the real HWC2 hardware backend, without the mapper2-only HIDL frontend.
+lib*/hw/gralloc.msm8953.so
+lib*/hw/hwcomposer.msm8953.so
+lib*/egl/libEGL_adreno.so
+lib*/egl/libGLESv1_CM_adreno.so
+lib*/egl/libGLESv2_adreno.so
+lib*/egl/eglSubDriverAndroid.so
+# SDM loads its color manager dynamically; DT_NEEDED traversal cannot find it.
+lib*/libsdm-color.so
+lib*/libsdmextension.so
+lib*/libscalar.so
+bin/hw/vendor.qti.hardware.display.allocator-service
+lib*/hw/android.hardware.graphics.mapper@4.0-impl-qti-display.so

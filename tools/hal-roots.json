@@ -1,0 +1,86 @@
+{
+  "security": [
+    "bin/qseecomd",
+    "lib*/librpmb.so",
+    "lib*/libssd.so",
+    "lib*/libdrmfs.so",
+    "lib*/libdrmtime.so",
+    "lib*/libGPreqcancel.so",
+    "lib*/libqisl.so",
+    "lib*/libsecureui.so",
+    "bin/hw/android.hardware.keymaster@3.0-service-qti",
+    "bin/hw/android.hardware.gatekeeper@1.0-service-qti",
+    "lib*/hw/android.hardware.keymaster@3.0-impl-qti.so",
+    "lib*/hw/android.hardware.gatekeeper@1.0-impl-qti.so",
+    "lib*/hw/gatekeeper.msm8953.so"
+  ],
+  "audio": [
+    "bin/hw/android.hardware.audio@2.0-service",
+    "bin/adsprpcd",
+    "lib*/libadsp_default_listener.so",
+    "lib*/hw/android.hardware.audio@2.0-impl.so",
+    "lib*/hw/android.hardware.audio.effect@2.0-impl.so",
+    "lib/hw/android.hardware.soundtrigger@2.0-impl.so",
+    "lib*/hw/audio.primary.msm8953.so",
+    "lib*/hw/audio.usb.default.so",
+    "lib*/hw/audio.r_submix.default.so"
+  ],
+  "wifi": [
+    "bin/hw/android.hardware.wifi@1.0-service",
+    "bin/wcnss_service"
+  ],
+  "radio": [
+    "bin/hw/rild",
+    "bin/pm-service",
+    "bin/pm-proxy"
+  ],
+  "bluetooth": [
+    "bin/hw/android.hardware.bluetooth@1.0-service-qti",
+    "bin/wcnss_filter",
+    "lib*/hw/android.hardware.bluetooth@1.0-impl-qti.so"
+  ],
+  "sensors": [
+    "lib*/hw/activity_recognition.msm8953.so",
+    "bin/hw/android.hardware.sensors@1.0-service",
+    "lib*/hw/android.hardware.sensors@1.0-impl.so"
+  ],
+  "location": [
+    "bin/hw/vendor.qti.gnss@1.0-service",
+    "lib*/hw/vendor.qti.gnss@1.0-impl.so",
+    "lib*/hw/android.hardware.gnss@1.0-impl-qti.so"
+  ],
+  "power_and_lights": [
+    "bin/hw/android.hardware.health@1.0-service",
+    "bin/hw/android.hardware.power@1.0-service",
+    "bin/hw/android.hardware.thermal@1.0-service",
+    "lib*/hw/power.qcom.so"
+  ],
+  "camera": [
+    "bin/oppoalgo_daemon",
+    "lib*/hw/android.hardware.camera.provider@2.4-impl.so",
+    "bin/hw/android.hardware.camera.provider@2.4-service",
+    "bin/mm-qcamera-daemon",
+    "lib*/hw/camera.msm8953.so",
+    "lib*/libactuator*.so",
+    "lib*/libflash*.so",
+    "lib*/libqomx_jpeg*.so",
+    "lib*/libmmjpeg.so",
+    "lib*/libmmqjpeg*.so",
+    "lib*/libjpeg*hw.so"
+  ],
+  "vulkan": [
+    "lib*/hw/vulkan.msm8953.so"
+  ],
+  "drm": [
+    "bin/hw/android.hardware.drm@1.0-service.widevine",
+    "lib/libwvhidl.so",
+    "lib*/mediadrm/libwvdrmengine.so"
+  ],
+  "media_color_conversion": [
+    "lib*/libC2D2.so",
+    "lib*/libc2d30-a3xx.so",
+    "lib*/libc2d30-a4xx.so",
+    "lib*/libc2d30-a5xx.so",
+    "lib*/libc2d30_bltlib.so"
+  ]
+}

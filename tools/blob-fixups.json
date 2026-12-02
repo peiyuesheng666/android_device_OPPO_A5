@@ -1,0 +1,259 @@
+{
+  "bin/hw/android.hardware.drm@1.0-service.widevine": {
+    "add_needed": [
+      "libhidlbase.so",
+      "libpbam00_legacybase.so"
+    ]
+  },
+  "bin/hw/android.hardware.wifi@1.0-service": {
+    "add_needed": [
+      "libpbam00_legacybase.so",
+      "libpbam00_legacyhidl.so"
+    ]
+  },
+  "bin/sensors.qcom": {
+    "byte_replacements": [
+      {
+        "count": 2,
+        "new": "/mnt/sns/sensors",
+        "old": "/persist/sensors"
+      }
+    ]
+  },
+  "bin/tftp_server": {
+    "add_needed": [
+      "libpbam00_tftp_qrtr.so"
+    ]
+  },
+  "lib/egl/libEGL_adreno.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/egl/libGLESv1_CM_adreno.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/egl/libGLESv2_adreno.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/hw/android.hardware.bluetooth@1.0-impl-qti.so": {
+    "add_needed": [
+      "libpbam00_legacybase.so"
+    ]
+  },
+  "lib/hw/android.hardware.sensors@1.0-impl.so": {
+    "add_needed": [
+      "libpbam00_legacybase.so"
+    ]
+  },
+  "lib/hw/audio.primary.msm8953.so": {
+    "add_needed": [
+      "libprocessgroup.so"
+    ]
+  },
+  "lib/hw/camera.msm8953.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libc2d30_bltlib.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libgpu_tonemapper.so": {
+    "add_needed": [
+      "libGLESv3.so"
+    ]
+  },
+  "lib/libgsl.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera2_cpp_module.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera2_iface_modules.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera2_imglib_modules.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera2_is.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera2_isp_modules.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera2_mct.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera2_q3a_core.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera2_sensor_modules.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera2_stats_algorithm.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera2_stats_lib.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera2_stats_modules.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera_faceproc.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ],
+    "clear_symbol_versions": [
+      "__gnu_Unwind_Find_exidx"
+    ]
+  },
+  "lib/libmmcamera_imglib.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera_interface.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmmcamera_ppeiscore.so": {
+    "add_needed": [
+      "libGLESv3.so"
+    ]
+  },
+  "lib/libmmjpeg_interface.so": {
+    "add_needed": [
+      "libpbam00_legacybuiltins.so"
+    ]
+  },
+  "lib/libmms_hal_vstab.so": {
+    "add_needed": [
+      "libpbam00_legacyui.so"
+    ]
+  },
+  "lib/libmms_warper_vstab.so": {
+    "add_needed": [
+      "libpbam00_legacyui.so"
+    ]
+  },
+  "lib/libnbaio_mono.so": {
+    "add_needed": [
+      "libpbam00_legacyfifo.so"
+    ]
+  },
+  "lib/liboppo_platform_hwi.so": {
+    "replace_needed": {
+      "liboppocamalgo_daemon.so": "libpbam00_camera_algo.so"
+    }
+  },
+  "lib/libqmi_cci.so": {
+    "add_needed": [
+      "libpbam00_qmi_qrtr.so"
+    ]
+  },
+  "lib/libsensor1.so": {
+    "byte_replacements": [
+      {
+        "count": 2,
+        "new": "/mnt/sns/sensors",
+        "old": "/persist/sensors"
+      }
+    ]
+  },
+  "lib/vendor.qti.gnss@1.0_vendor.so": {
+    "add_needed": [
+      "libpbam00_legacyhidl.so"
+    ]
+  },
+  "lib64/hw/android.hardware.bluetooth@1.0-impl-qti.so": {
+    "add_needed": [
+      "libpbam00_legacybase.so"
+    ]
+  },
+  "lib64/hw/android.hardware.sensors@1.0-impl.so": {
+    "add_needed": [
+      "libpbam00_legacybase.so"
+    ]
+  },
+  "lib64/hw/audio.primary.msm8953.so": {
+    "add_needed": [
+      "libprocessgroup.so"
+    ]
+  },
+  "lib64/libgpu_tonemapper.so": {
+    "add_needed": [
+      "libGLESv3.so"
+    ]
+  },
+  "lib64/libnbaio_mono.so": {
+    "add_needed": [
+      "libpbam00_legacyfifo.so"
+    ]
+  },
+  "lib64/libqmi_cci.so": {
+    "add_needed": [
+      "libpbam00_qmi_qrtr.so"
+    ]
+  },
+  "lib64/libqmi_csi.so": {
+    "add_needed": [
+      "libpbam00_qmi_csi_qrtr.so"
+    ]
+  },
+  "lib64/libqti-perfd.so": {
+    "add_needed": [
+      "libpbam00_perfrelease.so"
+    ]
+  },
+  "lib64/libsensor1.so": {
+    "byte_replacements": [
+      {
+        "count": 2,
+        "new": "/mnt/sns/sensors",
+        "old": "/persist/sensors"
+      }
+    ]
+  },
+  "lib64/libwifi-hal.so": {
+    "add_needed": [
+      "libpbam00_legacybase.so"
+    ]
+  },
+  "lib64/vendor.qti.gnss@1.0_vendor.so": {
+    "add_needed": [
+      "libpbam00_legacyhidl.so"
+    ]
+  }
+}

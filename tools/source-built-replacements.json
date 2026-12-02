@@ -1,0 +1,8 @@
+{
+  "bin/oppoalgo_daemon": "pbam00_camera_algo_daemon",
+  "bin/pm-service": "pbam00_peripheral_service",
+  "lib/libperipheral_client.so": "pbam00_peripheral_client",
+  "lib64/libperipheral_client.so": "pbam00_peripheral_client",
+  "lib/libril.so": "libril",
+  "lib64/libril.so": "libril"
+}
