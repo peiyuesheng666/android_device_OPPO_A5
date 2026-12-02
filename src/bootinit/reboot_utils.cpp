@@ -1,3 +1,3 @@
 // SPDX-License-Identifier: Apache-2.0
 // Reuse the unchanged platform implementation in the A5 boot module.
-#include "../../../../system/core/init/reboot_utils.cpp"
+#include "../../../../../system/core/init/reboot_utils.cpp"
