@@ -1,0 +1,2 @@
+AOSP device/google/cuttlefish android-12.1.0_r1 guest/hals/ril/reference-libril tree 80355d88ace459bc543a11a7a838310485f063f9
+Review snapshot; not installed in build.

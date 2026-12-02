@@ -1,0 +1,2 @@
+# Real kernel node: get_project() reads nProject from Qualcomm SMEM_ID_VENDOR1.
+genfscon proc /oppoVersion/prjVersion u:object_r:proc_pbam00_project:s0

@@ -1,0 +1,9 @@
+# Original A.35 sensors.ssc property names, restricted to this vendor HAL.
+ro.oppo.sensors.debug u:object_r:vendor_pbam00_sensors_prop:s0 exact string
+ro.oppo.sensors.fixvendor u:object_r:vendor_pbam00_sensors_prop:s0 exact string
+ro.oppo.sensors.gravity u:object_r:vendor_pbam00_sensors_prop:s0 exact string
+ro.oppo.sensors.gyro u:object_r:vendor_pbam00_sensors_prop:s0 exact string
+ro.oppo.sensors.laccel u:object_r:vendor_pbam00_sensors_prop:s0 exact string
+ro.oppo.sensors.orientation u:object_r:vendor_pbam00_sensors_prop:s0 exact string
+ro.oppo.sensors.pickwake u:object_r:vendor_pbam00_sensors_prop:s0 exact string
+ro.oppo.sensors.rotvec u:object_r:vendor_pbam00_sensors_prop:s0 exact string

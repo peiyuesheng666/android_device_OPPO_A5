@@ -1,0 +1,67 @@
+// A5 RIL 15 process ABI bridge. LTE registration is device-tested; voice/IMS
+// and mobile data remain subject to separate runtime validation.
+cc_library_shared {
+    name: "libpbam00_ril16_candidate",
+    stem: "libril",
+    // The selected prebuilt-style module below installs this source output.
+    installable: false,
+    compile_multilib: "both",
+    vendor: true,
+    srcs: [
+        "ril.cpp", "RilSapSocket.cpp", "ril_config.cpp",
+        "ril_event.cpp", "ril_service.cpp", "sap_service.cpp",
+        "proto/sap-api.proto",
+    ],
+    proto: {
+        type: "nanopb-c-enable_malloc-32bit",
+    },
+    cflags: [
+        "-Wall", "-Wextra", "-Wno-unused-parameter",
+        // A.35 uses separate rild processes and the three-argument callback ABI.
+        "-DPBAM00_A35_PROCESS_RIL",
+        "-DPB_FIELD_32BIT",
+    ],
+    header_libs: ["ril_headers"],
+    include_dirs: ["external/nanopb-c"],
+    shared_libs: [
+        "android.hardware.radio@1.0", "android.hardware.radio@1.1",
+        "android.hardware.radio@1.2", "android.hardware.radio@1.3",
+        "android.hardware.radio@1.4", "android.hardware.radio@1.5",
+        "android.hardware.radio@1.6",
+        "android.hardware.radio.config@1.0", "android.hardware.radio.config@1.1",
+        "android.hardware.radio.config@1.2", "android.hardware.radio.config@1.3",
+        "android.hardware.radio.deprecated@1.0",
+        "libcutils", "libhardware_legacy", "libhidlbase", "liblog",
+        "librilutils", "libutils",
+    ],
+    static_libs: ["libprotobuf-c-nano-enable_malloc-32bit"],
+}
+
+// Use Soong's source/prebuilt selection to suppress the generic libril install
+// rule. The input is the A5 source module output for each architecture; no
+// manually built library is used.
+cc_prebuilt_library_shared {
+    name: "pbam00_libril",
+    source_module_name: "libril",
+    stem: "libril",
+    compile_multilib: "both",
+    vendor: true,
+    srcs: [":libpbam00_ril16_candidate"],
+    strip: { none: true },
+    check_elf_files: true,
+    prefer: select(soong_config_variable("pbam00", "stock_hal"), {
+        true: true,
+        default: false,
+    }),
+    shared_libs: [
+        "android.hardware.radio@1.0", "android.hardware.radio@1.1",
+        "android.hardware.radio@1.2", "android.hardware.radio@1.3",
+        "android.hardware.radio@1.4", "android.hardware.radio@1.5",
+        "android.hardware.radio@1.6",
+        "android.hardware.radio.config@1.0", "android.hardware.radio.config@1.1",
+        "android.hardware.radio.config@1.2", "android.hardware.radio.config@1.3",
+        "android.hardware.radio.deprecated@1.0",
+        "libcutils", "libhardware_legacy", "libhidlbase", "liblog",
+        "librilutils", "libutils",
+    ],
+}

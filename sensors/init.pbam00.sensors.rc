@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+on post-fs
+    # fstab.qcom mounts the real persist partition during fs. A bind mount
+    # retains that exact filesystem, labels and calibration contents while
+    # keeping /mnt/sns/sensors canonical for the original security checks.
+    # Do not recreate the legacy /persist symlink or copy registry files.
+    mkdir /mnt/sns 0755 root root
+    restorecon /mnt/sns
+    mount none /mnt/vendor/persist /mnt/sns bind
+
+on early-boot
+    # Firmware mounts and post-fs-data directory setup have completed.
+    # Start before class hal / SensorService asks for its static sensor list,
+    # rather than waiting until Android has already completed booting.
+    start sensors

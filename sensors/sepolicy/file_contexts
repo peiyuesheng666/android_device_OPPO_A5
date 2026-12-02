@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# The real directory replaces the former -l /persist symlink entry.
+/mnt/sns -d u:object_r:persist_file:s0
+# Preserve dedicated labels if this alias is explicitly restored in the future.
+/mnt/sns/sensors(/.*)? u:object_r:sensors_persist_file:s0

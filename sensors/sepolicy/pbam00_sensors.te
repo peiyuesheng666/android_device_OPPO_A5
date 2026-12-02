@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+# init's mount builtin runs in init, before class hal starts. Limit mounton
+# permission to the existing persist root type; no sensor data access is added.
+allow init persist_file:dir mounton;
+
+# A.35 HAL resolves /persist/sensors directly. The daemon's root traversal is
+# already allowed by A5 policy; the HAL needs the same narrow directory access.
+# Existing sensors_persist_file rules govern the actual sensor-owned contents.
+allow hal_sensors_default persist_file:dir { getattr search };
+
+# A.35 selects real board registry defaults through this SMEM-backed project ID.
+# v77 proves realpath(getattr) is denied before fopen and the legacy error path
+# calls fclose(NULL). Label only this public board identifier, never all proc.
+type proc_pbam00_project, fs_type, proc_type;
+allow sensors proc_pbam00_project:file { getattr open read };
+# The same v77 log proves the Bluetooth HAL reads this same board identifier.
+allow hal_bluetooth_qti proc_pbam00_project:file { getattr open read };
+# v78 audio HAL/ACDB loader reads this node to choose the board's real .acdb
+# directory. The dedicated label must retain its read-only project lookup.
+allow hal_audio_default proc_pbam00_project:file { getattr open read };
+
+# Actual A.35 light-sensor construction reads the same real project node.
+allow hal_sensors_default proc_pbam00_project:file { getattr open read };
+
+# Exact legacy A5 sensor options consumed by the original A.35 HAL.
+vendor_internal_prop(vendor_pbam00_sensors_prop)
+get_prop(hal_sensors_default, vendor_pbam00_sensors_prop)
+# vendor/build.prop is loaded through vendor_init; v84 boot denied all six
+# original board options. Keep the setter on this exact A5-only property type.
+set_prop(vendor_init, vendor_pbam00_sensors_prop)

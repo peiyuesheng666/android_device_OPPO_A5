@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# runtime-v77: real SMB5 extcon and UDC targets are generic sysfs (0444/0755).
+# Platform hal_usb already grants generic file read/open/getattr and generic
+# directory open/read; domain grants search and generic symlink read/getattr.
+# QCOM hal_usb_default already grants sysfs_usb_supply read access.
+allow hal_usb_default sysfs:dir getattr;
+
+# Class roots/symlinks have public extcon/UDC labels; enumerate real devices.
+# These rules grant no writes, swaps, gadget configuration or PD capability.
+allow hal_usb_default { sysfs_extcon sysfs_udc }:dir { getattr open read search };
+allow hal_usb_default { sysfs_extcon sysfs_udc }:lnk_file { getattr read };

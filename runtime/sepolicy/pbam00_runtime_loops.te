@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# The rejected v91 DAC capability grants violate platform neverallow rules.
+# TFTP also lacks its original RFS paths and directly uses AF_MSM_IPC, while
+# this kernel exposes QRTR. Repair those A5 filesystem/transport contracts;
+# do not bypass platform policy or treat a missing AVC as working TFTP.
