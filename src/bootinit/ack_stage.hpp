@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: Apache-2.0
+// Boot-only ACK adaptation after first-stage mount, before init reads vendor rc.
+#include <android-base/file.h>
+#include <android-base/strings.h>
+#include <sys/klog.h>
+#include <sys/sysmacros.h>
+#include <algorithm>
+#include <string>
+#include "ack_cache_trace.hpp"
+
+namespace {
+bool AdaptConfig(const char* path, const char* old_value, const char* new_value,
+                 const std::string& extra = {}) {
+    std::string content;
+    if (!android::base::ReadFileToString(path, &content)) return false;
+    if (content.find(old_value) == std::string::npos) {
+        if (extra.empty() && content.find(new_value) != std::string::npos) return true;
+        errno = EINVAL;
+        return false;
+    }
+    content = android::base::StringReplace(content, old_value, new_value, true) + extra;
+    // Persist the source inode's vendor SELinux label on ext4. tmpfs inodes
+    // created before the first policy load can resolve to tmpfs:s0 afterward.
+    char tmp[] = "/cache/.pbam00-config-XXXXXX";
+    char label[256];
+    const ssize_t size = getxattr(path, "security.selinux", label, sizeof(label));
+    if (size <= 0) return false;
+    android::base::unique_fd fd(mkstemp(tmp));
+    if (fd < 0) return false;
+    bool ok = android::base::WriteStringToFd(content, fd) && fchmod(fd, 0444) == 0 &&
+        fsetxattr(fd, "security.selinux", label, size, 0) == 0 &&
+        mount(tmp, path, nullptr, MS_BIND, nullptr) == 0 &&
+        mount(nullptr, path, nullptr, MS_BIND | MS_REMOUNT | MS_RDONLY | MS_NODEV | MS_NOSUID | MS_NOEXEC, nullptr) == 0;
+    int saved = errno;
+    unlink(tmp);
+    errno = saved;
+    return ok;
+}
+
+void PrepareAckStage() {
+    std::string board, cmd, bootid;
+    if (!android::base::ReadFileToString("/proc/cmdline", &cmd) ||
+        !android::base::ReadFileToString("/proc/sys/kernel/random/boot_id", &bootid)) return;
+    const auto args = android::base::Split(android::base::Trim(cmd), " ");
+    auto has_arg = [&](const char* arg) { return std::find(args.begin(), args.end(), arg) != args.end(); };
+    if (!has_arg("androidboot.serialno=b658f72c") ||
+        !(has_arg("a5bootguard=80") || has_arg("a5bootguard=300"))) return;
+    bootid = android::base::Trim(bootid);
+    if (bootid.size() != 36 || bootid.find_first_not_of("0123456789abcdef-") != std::string::npos) return;
+    std::string dir = "/cache/a5-pixelos-" + bootid;
+    struct stat mounted{}, device{};
+    if (stat("/cache", &mounted) || stat("/dev/block/mmcblk0p33", &device) ||
+        !S_ISBLK(device.st_mode) || mounted.st_dev != device.st_rdev ||
+        !android::base::ReadFileToString("/sys/class/block/mmcblk0p33/uevent", &board) ||
+        board.find("\nPARTNAME=cache\n") == std::string::npos || mkdir(dir.c_str(), 0700)) return;
+    // Vendor init writes a boot-specific timestamp on each real action/property transition.
+    std::string trace;
+    for (const char* stage : {"early-init", "init", "early-fs", "fs", "post-fs", "late-fs", "post-fs-data", "boot"}) {
+        trace += "\non " + std::string(stage) + "\n    write " + dir + "/" + stage + " stage-" + stage + "\n";
+    }
+    for (const char* service : {"adbd", "servicemanager", "logd", "apexd", "zygote", "surfaceflinger", "bootanim"}) {
+        trace += "\non property:init.svc." + std::string(service) + "=running\n    copy /proc/uptime " + dir + "/svc-" + service + "\n";
+    }
+    trace += "\non post-fs-data\n    write " + dir + "/post-fs-data stage-post-fs-data\n";
+    trace += "\non property:sys.boot_completed=1\n    write " + dir + "/boot-completed sys.boot_completed-1\n";
+    // logcat runs under Android's existing logpersist domain. Bind the ext4
+    // directory so it keeps the same label and ownership as a logd spool.
+    const std::string service_logs = dir + "/android-logd";
+    const char* alias = "/dev/pbam00-service-logs";
+    const char context[] = "u:object_r:misc_logd_file:s0";
+    bool have_service_log = mkdir(service_logs.c_str(), 0700) == 0 &&
+        chown(service_logs.c_str(), 1036, 1007) == 0 &&
+        setxattr(service_logs.c_str(), "security.selinux", context, sizeof(context), 0) == 0 &&
+        mkdir(alias, 0700) == 0 && mount(service_logs.c_str(), alias, nullptr, MS_BIND, nullptr) == 0;
+    if (have_service_log) {
+        // Short dumps exit normally, flushing logcat's FILE buffer before a warm reset.
+        trace += "\nservice pbam00-trace-services /system/bin/logcat -d -t 1200 -b main -b system -b crash -v monotonic -f /dev/pbam00-service-logs/services.txt -r 128 -n 2 "
+                 "-e QSEE|qsee|Key[Mm]aster|keymaster|[Kk]eystore|RPMB|/dev/ion|CANNOT.LINK.EXECUTABLE|security.maintenance *:V\n"
+                 "    class core\n    user logd\n    group log\n    disabled\n    restart_period 4\n"
+                 "\non early-fs\n    start pbam00-trace-services\n";
+    }
+    const char* old_mmc = "/dev/block/platform/soc/7824900.sdhci";
+    const char* new_mmc = "/dev/block/platform/soc@0/7824900.mmc";
+    std::string report;
+    auto apply = [&](const char* path, const char* oldval, const char* newval, const std::string& extra = {}) {
+        bool ok = AdaptConfig(path, oldval, newval, extra);
+        report += std::string(path) + (ok ? " ok\n" : " failed: " + std::string(strerror(errno)) + "\n");
+    };
+    apply("/vendor/etc/fstab.qcom", old_mmc, new_mmc, "");
+    apply("/vendor/etc/init/hw/init.pbam00.usb.rc", "setprop sys.usb.controller 7000000.dwc3", "setprop sys.usb.controller 7000000.usb", "");
+    apply("/vendor/etc/init/hw/init.qcom.rc", old_mmc, new_mmc, trace);
+    // Match the complete legacy service; current vendor sources already declare its interface.
+    apply("/vendor/etc/init/init.pbam00.hardware.rc",
+          "service keymaster-3-0 /vendor/bin/hw/android.hardware.keymaster@3.0-service-qti\n"
+          "    class early_hal\n    user system\n    group system drmrpc\n\n",
+          "service keymaster-3-0 /vendor/bin/hw/android.hardware.keymaster@3.0-service-qti\n"
+          "    class early_hal\n    user system\n    group system drmrpc\n"
+          "    interface android.hardware.keymaster@3.0::IKeymasterDevice default\n\n");
+    if (cmd.find("a5cachetrace=1")!=std::string::npos) {
+        report += StartCacheTrace(dir) ? "late cache trace started\n" : "late cache trace failed: " + std::string(strerror(errno)) + "\n";
+    }
+    android::base::WriteStringToFile(report, dir + "/first-stage.txt", 0600, 0, 0);
+    // Keep init as PID 1. Access checks on later samples remain under the real policy.
+    auto snapshot = [&](const char* suffix) {
+        static char buffer[512 * 1024];
+        int len = klogctl(3, buffer, sizeof(buffer));
+        if (len <= 0) return;
+        android::base::unique_fd out(open((dir + suffix).c_str(), O_CREAT|O_EXCL|O_WRONLY|O_CLOEXEC|O_NOFOLLOW, 0600));
+        if (out >= 0 && android::base::WriteFully(out, buffer, len)) fsync(out);
+    };
+    snapshot("/kmsg-00.txt");
+    if (fork() == 0) {
+        for (unsigned i = 1; i <= 8; ++i) {
+            usleep(i <= 4 ? 300000 : 5000000);
+            char name[32]; snprintf(name, sizeof(name), "/kmsg-%02u.txt", i);
+            snapshot(name);
+        }
+        _exit(0);
+    }
+}
+}

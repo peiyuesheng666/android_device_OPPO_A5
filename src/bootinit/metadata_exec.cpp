@@ -12,6 +12,8 @@
 #include <sys/xattr.h>
 #include <unistd.h>
 
+#include "ack_stage.hpp"
+
 extern "C" int __real_execv(const char*, char* const[]);
 
 namespace {
@@ -85,6 +87,7 @@ extern "C" int __wrap_execv(const char* path, char* const argv[]) {
     if (path && argv && argv[0] && argv[1] && std::strcmp(path, "/system/bin/init") == 0 &&
         std::strcmp(argv[1], "selinux_setup") == 0) {
         if (PrepareSensorsMountpoint() != 0 || PrepareMetadata() != 0) return -1;
+        PrepareAckStage();
     }
     return __real_execv(path, argv);
 }
