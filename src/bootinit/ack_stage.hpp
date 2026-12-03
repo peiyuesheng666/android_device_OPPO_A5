@@ -101,6 +101,7 @@ void PrepareAckStage() {
         report += std::string(path) + (ok ? " ok\n" : " failed: " + std::string(strerror(errno)) + "\n");
     };
     apply("/vendor/etc/fstab.qcom", old_mmc, new_mmc, "");
+    apply("/vendor/etc/selinux/vendor_file_contexts", old_mmc, new_mmc, "");
     // Provide the device-tree rule to probes booting a previously installed vendor.
     apply("/vendor/etc/ueventd.rc",
           "# SPDX-License-Identifier: Apache-2.0\n# PBAM00 A.35 graphics nodes;",
