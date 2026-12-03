@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <string>
 #include "ack_cache_trace.hpp"
+#include "ack_archive_trace.hpp"
 
 namespace {
 bool AdaptConfig(const char* path, const char* old_value, const char* new_value,
@@ -76,7 +77,8 @@ void PrepareAckStage() {
         chown(service_logs.c_str(), 1036, 1007) == 0 &&
         setxattr(service_logs.c_str(), "security.selinux", context, sizeof(context), 0) == 0 &&
         mkdir(alias, 0700) == 0 && mount(service_logs.c_str(), alias, nullptr, MS_BIND, nullptr) == 0;
-    std::string report;
+    android::base::unique_fd cache_fd(open("/cache", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
+    std::string report = cache_fd >= 0 ? ReclaimArchivedAckTraces(cache_fd) : "cache archive open failed\n";
     if (have_service_log) {
         // ext4 passes its synchronous-write flag to newly created and rotated log files.
         android::base::unique_fd log_dir(open(service_logs.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));

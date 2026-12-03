@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a boot-only A5 stage probe using the matching PixelOS Soong objects."""
 from pathlib import Path
-import argparse, gzip, hashlib, json, os, runpy, shlex, struct, subprocess, tempfile
+import argparse, gzip, hashlib, json, os, runpy, shlex, struct, subprocess, tempfile, tarfile
 ap = argparse.ArgumentParser()
 ap.add_argument('prior', type=Path, help='Verified PBAM00 PixelOS boot.img or a pinned probe directory')
 ap.add_argument('dest', type=Path)
@@ -9,6 +9,7 @@ ap.add_argument('--kernel-out', type=Path)
 ap.add_argument('--cache-trace', action='store_true')
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
+ap.add_argument('--archived-cache', type=Path, help='Verified host tar archive; reclaim matching old 8MiB cache traces at first stage')
 ap.add_argument('--unlimited-kmsg', action='store_true',
                 help='Keep userspace shutdown/fatal diagnostics in kmsg for this ACK probe')
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
@@ -120,6 +121,24 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
     new_obj = str(tmp/'metadata_exec.o')
     cc = shlex.split(commands[0]); assert cc[0]=='PWD=/proc/self/cwd' and cc[-1]==str(module_dir/'metadata_exec.cpp')
     cc[-1] = str(tools.parent/'src/bootinit/metadata_exec.cpp')
+    if a.archived_cache:
+        import re
+        archive = a.archived_cache.resolve()
+        plan = []
+        with tarfile.open(archive) as saved:
+            for member in saved:
+                if not member.name.endswith('/late-kernel.bin'):
+                    continue
+                assert re.fullmatch(r'a5-pixelos-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/late-kernel.bin', member.name)
+                assert member.isfile() and member.size == 8*1024*1024
+                plan.append(sha(saved.extractfile(member).read()) + '  ' + member.name)
+        assert 1 <= len(plan) <= 8 and len(set(plan)) == len(plan)
+        definition = tmp/'ack-archive-input.hpp'
+        definition.write_text('#define PBAM00_ACK_ARCHIVED_CACHE ' + json.dumps('\n'.join(plan)+'\n') + '\n')
+        cc[-1:-1] = ['-include', str(definition)]
+        m['archived_cache_input_sha256'] = sha(archive.read_bytes())
+        m['archived_cache_reclaim_plan'] = plan
+
     cc[cc.index('-o')+1] = new_obj; cc[cc.index('-MF')+1]=new_obj+'.d'
     subprocess.run(cc[1:],check=True)
     ld = shlex.split(commands[1]); rsp = Path(str(link)+'.rsp').read_text()
