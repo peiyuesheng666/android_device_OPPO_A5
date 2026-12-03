@@ -14,12 +14,15 @@ bool AdaptConfig(const char* path, const char* old_value, const char* new_value,
                  const std::string& extra = {}) {
     std::string content;
     if (!android::base::ReadFileToString(path, &content)) return false;
-    if (content.find(old_value) == std::string::npos) {
-        if (extra.empty() && content.find(new_value) != std::string::npos) return true;
+    if (content.find(old_value) != std::string::npos) {
+        content = android::base::StringReplace(content, old_value, new_value, true);
+    } else if (content.find(new_value) == std::string::npos) {
         errno = EINVAL;
         return false;
+    } else if (extra.empty()) {
+        return true;
     }
-    content = android::base::StringReplace(content, old_value, new_value, true) + extra;
+    content += extra;
     // Persist the source inode's vendor SELinux label on ext4. tmpfs inodes
     // created before the first policy load can resolve to tmpfs:s0 afterward.
     char tmp[] = "/cache/.pbam00-config-XXXXXX";
@@ -91,9 +94,6 @@ void PrepareAckStage() {
                  "    class core\n    user logd\n    group log\n    disabled\n    restart_period 4\n"
                  "\non early-fs\n    start pbam00-trace-services\n";
     }
-    // init records the result of stat(2) in kmsg; never open the RPMB endpoint here.
-    trace += "\non early-fs\n    wait /dev/block/mmcblk0rpmb 0.03\n"
-             "    wait /dev/qseecom 0.03\n";
     const char* old_mmc = "/dev/block/platform/soc/7824900.sdhci";
     const char* new_mmc = "/dev/block/platform/soc@0/7824900.mmc";
     auto apply = [&](const char* path, const char* oldval, const char* newval, const std::string& extra = {}) {
@@ -112,7 +112,10 @@ void PrepareAckStage() {
           "\n"
           "# PBAM00 A.35 graphics nodes;");
     apply("/vendor/etc/init/hw/init.pbam00.usb.rc", "setprop sys.usb.controller 7000000.dwc3", "setprop sys.usb.controller 7000000.usb", "");
-    apply("/vendor/etc/init/hw/init.qcom.rc", old_mmc, new_mmc, trace);
+    apply("/vendor/etc/init/hw/init.qcom.rc",
+          "symlink /dev/block/platform/soc/7824900.sdhci /dev/block/bootdevice",
+          "symlink /dev/block/platform/soc@0/7824900.mmc /dev/block/7824900.sdhci\n"
+          "    symlink /dev/block/7824900.sdhci /dev/block/bootdevice", trace);
     // Match the complete legacy service; current vendor sources already declare its interface.
     apply("/vendor/etc/init/init.pbam00.hardware.rc",
           "service keymaster-3-0 /vendor/bin/hw/android.hardware.keymaster@3.0-service-qti\n"

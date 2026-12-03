@@ -4,7 +4,8 @@
 import /vendor/etc/init/hw/init.pbam00.usb.rc
 on early-init
     # Legacy A.35 vendor components still use the bootdevice alias.
-    symlink /dev/block/platform/soc/7824900.sdhci /dev/block/bootdevice
+    symlink /dev/block/platform/soc@0/7824900.mmc /dev/block/7824900.sdhci
+    symlink /dev/block/7824900.sdhci /dev/block/bootdevice
     mkdir /mnt/vendor/persist 0755 root root
 
 on fs
