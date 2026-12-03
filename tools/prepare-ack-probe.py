@@ -11,6 +11,12 @@ import subprocess
 
 SOURCE_SHA = 'd338227222d4ee7985499328208a34f53fb0de64ad6680582b3d8cf105e7bc6e'
 PARTITION_BYTES = 67108864
+ACK_PROBE_CMDLINE = ('console=ttyMSM0,115200,n8 androidboot.console=ttyMSM0 androidboot.hardware=qcom '
+               'androidboot.bootdevice=7824900.mmc androidboot.boot_devices=soc@0/7824900.mmc '
+               'firmware_class.path=/vendor/firmware pstore.compress=none '
+               'ramoops.mem_address=0x93f00000 ramoops.mem_size=0x100000 ramoops.record_size=0x20000 '
+               'ramoops.console_size=0x20000 ramoops.pmsg_size=0x20000 ramoops.ftrace_size=0x1000 '
+               'ramoops.ecc=0 ramoops.mem_type=0 a5logpart=1 a5bootguard=80 panic=5 oops=panic initcall_debug loglevel=8')
 sha = lambda data: hashlib.sha256(data).hexdigest()
 
 # Stock PBAM00 LK places the arm64 Image and firmware-fixed FDT here.
@@ -166,12 +172,7 @@ def main():
     dtb = (args.kernel_out / 'arch/arm64/boot/dts/qcom/sdm450-oppo-a5-lk.dtb').read_bytes()
     assert dtb[:4] == b'\xd0\x0d\xfe\xed' and struct.unpack_from('>I', dtb, 4)[0] == len(dtb)
     kernel = compressed + dtb
-    cmdline = ('console=ttyMSM0,115200,n8 androidboot.console=ttyMSM0 androidboot.hardware=qcom '
-               'androidboot.bootdevice=7824900.mmc androidboot.boot_devices=soc@0/7824900.mmc '
-               'firmware_class.path=/vendor/firmware pstore.compress=none '
-               'ramoops.mem_address=0x93f00000 ramoops.mem_size=0x100000 ramoops.record_size=0x20000 '
-               'ramoops.console_size=0x20000 ramoops.pmsg_size=0x20000 ramoops.ftrace_size=0x1000 '
-               'ramoops.ecc=0 ramoops.mem_type=0 a5logpart=1 a5bootguard=80 panic=5 oops=panic initcall_debug loglevel=8')
+    cmdline = ACK_PROBE_CMDLINE
     (args.output_dir / 'Image.gz-dtb').write_bytes(kernel)
     (args.output_dir / 'ramdisk.gz').write_bytes(ramdisk)
     (args.output_dir / 'cmdline.txt').write_text(cmdline + '\n')
