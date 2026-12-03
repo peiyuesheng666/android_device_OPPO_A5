@@ -9,6 +9,7 @@
 #include <string>
 #include "ack_cache_trace.hpp"
 #include "ack_archive_trace.hpp"
+#include "ack_graphics.hpp"
 
 namespace {
 bool AdaptConfig(const char* path, const char* old_value, const char* new_value,
@@ -79,6 +80,9 @@ void PrepareAckStage() {
         mkdir(alias, 0700) == 0 && mount(service_logs.c_str(), alias, nullptr, MS_BIND, nullptr) == 0;
     android::base::unique_fd cache_fd(open("/cache", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
     std::string report = cache_fd >= 0 ? ReclaimArchivedAckTraces(cache_fd) : "cache archive open failed\n";
+    if (!PrepareAckGraphics(report)) {
+        report += "native ACK graphics overlay failed: " + std::string(strerror(errno)) + "\n";
+    }
     if (have_service_log) {
         // ext4 passes its synchronous-write flag to newly created and rotated log files.
         android::base::unique_fd log_dir(open(service_logs.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));

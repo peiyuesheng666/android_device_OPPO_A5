@@ -7,6 +7,7 @@ ap.add_argument('prior', type=Path, help='Verified PBAM00 PixelOS boot.img or a 
 ap.add_argument('dest', type=Path)
 ap.add_argument('--kernel-out', type=Path)
 ap.add_argument('--cache-trace', action='store_true')
+ap.add_argument('--graphics-bundle', type=Path, help='Hash-indexed output of build-ack-graphics.py; embedded in the boot init')
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
 ap.add_argument('--archived-cache', type=Path, help='Verified host tar archive; reclaim matching old 8MiB cache traces at first stage')
@@ -139,11 +140,45 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         m['archived_cache_input_sha256'] = sha(archive.read_bytes())
         m['archived_cache_reclaim_plan'] = plan
 
+    graphics_object = None
+    if a.graphics_bundle:
+        bundle = a.graphics_bundle.resolve()
+        graphics_manifest = json.loads((bundle/'manifest.json').read_text())
+        files = graphics_manifest['files']
+        assert 1 <= len(files) <= 96
+        blob = bytearray(b'A5GFX001' + struct.pack('<II', len(files), int(graphics_manifest['renderer'] == 'swiftshader-diagnostic')))
+        seen = set()
+        for entry in files:
+            path = entry['path']
+            assert path.startswith('vendor/') and '..' not in path.split('/') and path not in seen
+            seen.add(path)
+            source = bundle/'root'/path
+            assert not source.is_symlink() and source.is_file()
+            data = source.read_bytes()
+            assert len(data) == entry['bytes'] and sha(data) == entry['sha256']
+            assert entry['mode'] in (0o644, 0o755)
+            name, context = path.encode(), entry['context'].encode()
+            blob.extend(struct.pack('<IIIQ', len(name), len(context), entry['mode'], len(data)))
+            blob.extend(name + context + data)
+        assert len(blob) <= 128 * 1024 * 1024
+        resource = tmp/'graphics.bin'; resource.write_bytes(blob)
+        assembly = tmp/'graphics.S'
+        assembly.write_text('.section .rodata.pbam00_ack_graphics,"a",@progbits\n'
+            '.global pbam00_ack_graphics_start\n.global pbam00_ack_graphics_end\n'
+            'pbam00_ack_graphics_start:\n.incbin ' + json.dumps(str(resource)) + '\n'
+            'pbam00_ack_graphics_end:\n.section .note.GNU-stack,"",@progbits\n')
+        graphics_object = tmp/'graphics.o'
+        subprocess.run([next(v for v in cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(graphics_object)], check=True)
+        cc[-1:-1] = ['-DPBAM00_ACK_GRAPHICS_BUNDLE=1']
+        m['graphics_bundle_manifest_sha256'] = sha((bundle/'manifest.json').read_bytes())
+        m['graphics_bundle_sha256'] = sha(blob)
+        m['graphics_renderer'] = graphics_manifest['renderer']
+        m['graphics_files'] = files
     cc[cc.index('-o')+1] = new_obj; cc[cc.index('-MF')+1]=new_obj+'.d'
     subprocess.run(cc[1:],check=True)
     ld = shlex.split(commands[1]); rsp = Path(str(link)+'.rsp').read_text()
     assert rsp.split().count(str(obj))==1
-    (tmp/'link.rsp').write_text(rsp.replace(str(obj),new_obj))
+    (tmp/'link.rsp').write_text((str(graphics_object)+' ' if graphics_object else '') + rsp.replace(str(obj),new_obj))
     ld[ld.index('@'+str(link)+'.rsp')]='@'+str(tmp/'link.rsp'); ld[ld.index('-o')+1]=str(tmp/'init')
     subprocess.run(ld,check=True)
     subprocess.run([str(Path(ld[0]).parent/'llvm-strip'),'--strip-all',str(tmp/'init')],check=True)
