@@ -124,6 +124,8 @@ void PrepareAckStage() {
     apply("/vendor/etc/ueventd.rc",
           "# SPDX-License-Identifier: Apache-2.0\n# PBAM00 A.35 graphics nodes;",
           "# SPDX-License-Identifier: Apache-2.0\n"
+          "# Parallelize the complete sysfs labeling pass on PBAM00.\n"
+          "parallel_restorecon enabled\n\n"
           "# A.35 librpmb opens the MMC RPMB character device under /dev/block.\n"
           "subsystem mmc_rpmb\n"
           "    devname uevent_devpath\n"
