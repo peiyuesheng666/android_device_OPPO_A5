@@ -87,6 +87,16 @@ void PrepareAckStage() {
         report += std::string(path) + (ok ? " ok\n" : " failed: " + std::string(strerror(errno)) + "\n");
     };
     apply("/vendor/etc/fstab.qcom", old_mmc, new_mmc, "");
+    // Provide the device-tree rule to probes booting a previously installed vendor.
+    apply("/vendor/etc/ueventd.rc",
+          "# SPDX-License-Identifier: Apache-2.0\n# PBAM00 A.35 graphics nodes;",
+          "# SPDX-License-Identifier: Apache-2.0\n"
+          "# A.35 librpmb opens the MMC RPMB character device under /dev/block.\n"
+          "subsystem mmc_rpmb\n"
+          "    devname uevent_devpath\n"
+          "    dirname /dev/block\n"
+          "\n"
+          "# PBAM00 A.35 graphics nodes;");
     apply("/vendor/etc/init/hw/init.pbam00.usb.rc", "setprop sys.usb.controller 7000000.dwc3", "setprop sys.usb.controller 7000000.usb", "");
     apply("/vendor/etc/init/hw/init.qcom.rc", old_mmc, new_mmc, trace);
     // Match the complete legacy service; current vendor sources already declare its interface.
