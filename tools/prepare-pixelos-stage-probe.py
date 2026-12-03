@@ -16,7 +16,7 @@ if a.qsee_shm and not a.kernel_out:
     ap.error('--qsee-shm requires --kernel-out')
 prior, dest = a.prior.resolve(), a.dest.resolve()
 tools = Path(__file__).resolve().parent
-android = Path('/root/sheng-pixelos/android')
+android = Path(os.environ.get('ANDROID_BUILD_TOP') or '/root/sheng-pixelos/android').resolve()
 os.chdir(android)
 sha = lambda data: hashlib.sha256(data).hexdigest()
 img = 'ack-7.3-PBAM00-probe.raw.img'
@@ -75,15 +75,28 @@ if a.kernel_out:
 entries = helper['cpio_read'](gzip.decompress(rd))
 assert [name for name,_,_ in entries].count('init')==1
 assert [name for name,_,_ in entries].count('a5diag')==1
-base = next(Path('out/soong/.intermediates/device/oppo/PBAM00/bootinit/init_first_stage.pbam00').glob('android_ramdisk_arm64*'))
-obj = next(base.glob('obj/**/metadata_exec.o'))
+# The current device tree keeps bootinit under src/. Older Soong builds
+# used bootinit at the device root. Match the installed source layout so a
+# stale object directory from the other layout cannot be selected.
+device = Path('device/oppo/PBAM00')
+module_dirs = [path for path in (device/'src/bootinit', device/'bootinit')
+               if (path/'Android.bp').is_file() and (path/'metadata_exec.cpp').is_file()]
+if len(module_dirs) != 1:
+    ap.error(f'expected one PBAM00 bootinit source directory, found {module_dirs}')
+module_dir = module_dirs[0]
+intermediates = Path('out/soong/.intermediates') / module_dir / 'init_first_stage.pbam00'
+objects = list(intermediates.glob('android_ramdisk_arm64*/obj/**/metadata_exec.o'))
+if len(objects) != 1:
+    ap.error(f'expected one arm64 ramdisk metadata object under {intermediates}, found {len(objects)}')
+obj = objects[0]
+base = intermediates / obj.relative_to(intermediates).parts[0]
 link = base/'unstripped/init'
 with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
     tmp = Path(tmp)
     commands = subprocess.check_output(['prebuilts/build-tools/linux-x86/bin/ninja','-f','out/combined-custom_PBAM00.ninja','-t','commands','-s',str(obj),str(link)],text=True).splitlines()
     assert len(commands)==2
     new_obj = str(tmp/'metadata_exec.o')
-    cc = shlex.split(commands[0]); assert cc[0]=='PWD=/proc/self/cwd' and cc[-1]=='device/oppo/PBAM00/bootinit/metadata_exec.cpp'
+    cc = shlex.split(commands[0]); assert cc[0]=='PWD=/proc/self/cwd' and cc[-1]==str(module_dir/'metadata_exec.cpp')
     cc[-1] = str(tools.parent/'src/bootinit/metadata_exec.cpp')
     cc[cc.index('-o')+1] = new_obj; cc[cc.index('-MF')+1]=new_obj+'.d'
     subprocess.run(cc[1:],check=True)
