@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory(prefix='pbam00-journal-') as work:
         UUID(name.removeprefix('a5-pixelos-'))
         dest = obs/name
         dest.mkdir(exist_ok=True)
-        logs = re.findall(r'/(services\.txt(?:\.[0-9]+)?)/', debug(f'ls -p /{name}/android-logd'))
+        logs = re.findall(r'/((?:services|crash)\.txt(?:\.[0-9]+)?)/', debug(f'ls -p /{name}/android-logd'))
         index = {}
         for f in ['first-stage.txt','kmsg-00.txt','late-kernel.bin','boot-completed'] + ['android-logd/'+v for v in logs]:
             tmp = temp/'record'

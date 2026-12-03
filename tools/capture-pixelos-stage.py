@@ -31,7 +31,7 @@ try:
         if 'android-logd' in files:
             files.remove('android-logd')
             for entry in remote('ls -1 '+name+'/android-logd').decode().splitlines():
-                if re.fullmatch(r'services\.txt(?:\.[1-9][0-9]*)?',entry):
+                if re.fullmatch(r'(?:services|crash)\.txt(?:\.[1-9][0-9]*)?',entry):
                     files.append('android-logd/'+entry)
             (loc/'android-logd').mkdir(exist_ok=True)
         for file in files:
