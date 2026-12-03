@@ -184,7 +184,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         init_rsp.write_text(str(tmp/'init_logger.o')+' '+Path(str(init_link)+'.rsp').read_text())
         init_ld[init_ld.index('@'+str(init_link)+'.rsp')] = '@'+str(init_rsp)
         init_ld[init_ld.index('-o')+1] = str(tmp/'system-init')
-        init_ld.append('-Wl,--wrap=security_load_policy')
+        init_ld.append('-Wl,--wrap=security_load_policy,--wrap=security_setenforce,--wrap=selinux_android_restorecon,--wrap=fexecve')
         subprocess.run(init_ld, check=True)
         subprocess.run([str(Path(init_ld[0]).parent/'llvm-strip'),'--strip-all',str(tmp/'system-init')],check=True)
         m['diagnostic_system_init_sha256'] = sha((tmp/'system-init').read_bytes())
