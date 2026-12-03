@@ -63,6 +63,29 @@ std::string AcknowledgeArchivedBootlog() {
 #endif
 }
 
+#ifdef PBAM00_ACK_INIT_DIAGNOSTIC
+extern "C" const unsigned char pbam00_ack_init_start[];
+extern "C" const unsigned char pbam00_ack_init_end[];
+bool StageAckPolicyLogger(const std::string& dir) {
+    const std::string binary = dir + "/diagnostic-init";
+    android::base::unique_fd executable(open(binary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0755));
+    char label[256];
+    ssize_t size = getxattr("/system/bin/init", "security.selinux", label, sizeof(label));
+    if (executable < 0 || size <= 0 || !android::base::WriteFully(executable, pbam00_ack_init_start,
+            pbam00_ack_init_end - pbam00_ack_init_start) || fchmod(executable, 0755) ||
+        fsetxattr(executable, "security.selinux", label, size, 0) || fsync(executable) ||
+        mount(binary.c_str(), "/system/bin/init", nullptr, MS_BIND, nullptr)) return false;
+    unlink(binary.c_str());
+    const std::string log = dir + "/selinux-init.txt";
+    android::base::unique_fd output(open(log.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600));
+    constexpr char context[] = "u:object_r:tmpfs:s0";
+    constexpr char alias[] = "/dev/pbam00-init-policy-log";
+    android::base::unique_fd target(open(alias, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600));
+    return output >= 0 && target >= 0 && fsetxattr(output, "security.selinux", context, sizeof(context), 0) == 0 &&
+        fsync(output) == 0 && mount(log.c_str(), alias, nullptr, MS_BIND, nullptr) == 0;
+}
+#endif
+
 void PrepareAckStage() {
     std::string board, cmd, bootid;
     if (!android::base::ReadFileToString("/proc/cmdline", &cmd) ||
@@ -79,6 +102,9 @@ void PrepareAckStage() {
         !S_ISBLK(device.st_mode) || mounted.st_dev != device.st_rdev ||
         !android::base::ReadFileToString("/sys/class/block/mmcblk0p33/uevent", &board) ||
         board.find("\nPARTNAME=cache\n") == std::string::npos || mkdir(dir.c_str(), 0700)) return;
+#ifdef PBAM00_ACK_INIT_DIAGNOSTIC
+    const bool policy_logger_ready = StageAckPolicyLogger(dir);
+#endif
     // Vendor init writes a boot-specific timestamp on each real action/property transition.
     std::string trace;
     for (const char* stage : {"early-init", "init", "early-fs", "fs", "post-fs", "late-fs", "post-fs-data", "boot"}) {
@@ -100,6 +126,9 @@ void PrepareAckStage() {
         mkdir(alias, 0700) == 0 && mount(service_logs.c_str(), alias, nullptr, MS_BIND, nullptr) == 0;
     android::base::unique_fd cache_fd(open("/cache", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
     std::string report = cache_fd >= 0 ? ReclaimArchivedAckTraces(cache_fd) : "cache archive open failed\n";
+#ifdef PBAM00_ACK_INIT_DIAGNOSTIC
+    report += policy_logger_ready ? "diagnostic init and durable policy logger staged\n" : "diagnostic policy logger staging failed\n";
+#endif
     report += AcknowledgeArchivedBootlog();
     if (!PrepareAckGraphics(report)) {
         report += "native ACK graphics overlay failed: " + std::string(strerror(errno)) + "\n";

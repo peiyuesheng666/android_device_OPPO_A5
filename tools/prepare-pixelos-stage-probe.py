@@ -7,6 +7,7 @@ ap.add_argument('prior', type=Path, help='Verified PBAM00 PixelOS boot.img or a 
 ap.add_argument('dest', type=Path)
 ap.add_argument('--kernel-out', type=Path)
 ap.add_argument('--cache-trace', action='store_true')
+ap.add_argument('--init-policy-log', action='store_true', help='Link a diagnostic system init logger; stage it through boot-only binds')
 ap.add_argument('--graphics-bundle', type=Path, help='Hash-indexed output of build-ack-graphics.py; embedded in the boot init')
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
@@ -165,6 +166,34 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         m['archived_bootlog_sha256'] = sha(raw)
         m['archived_bootlog_ack_token'] = token
 
+    init_object = None
+    if a.init_policy_log:
+        init_base = Path('out/soong/.intermediates/system/core/init/init_second_stage/android_arm64_armv8-a_cortex-a53')
+        init_obj = init_base/'obj/system/core/init/main.o'
+        init_link = init_base/'unstripped/init'
+        init_commands = subprocess.check_output(['prebuilts/build-tools/linux-x86/bin/ninja','-f','out/combined-custom_PBAM00.ninja','-t','commands','-s',str(init_obj),str(init_link)],text=True).splitlines()
+        assert len(init_commands) == 2
+        init_cc = shlex.split(init_commands[0])
+        assert init_cc.pop(0) == 'PWD=/proc/self/cwd'
+        init_cc[-1] = str(tools.parent/'src/bootinit/ack_init_logger.cpp')
+        init_cc[init_cc.index('-o')+1] = str(tmp/'init_logger.o')
+        init_cc[init_cc.index('-MF')+1] = str(tmp/'init_logger.d')
+        subprocess.run(init_cc, check=True)
+        init_ld = shlex.split(init_commands[1])
+        init_rsp = tmp/'system-init.rsp'
+        init_rsp.write_text(str(tmp/'init_logger.o')+' '+Path(str(init_link)+'.rsp').read_text())
+        init_ld[init_ld.index('@'+str(init_link)+'.rsp')] = '@'+str(init_rsp)
+        init_ld[init_ld.index('-o')+1] = str(tmp/'system-init')
+        init_ld.append('-Wl,--wrap=security_load_policy')
+        subprocess.run(init_ld, check=True)
+        subprocess.run([str(Path(init_ld[0]).parent/'llvm-strip'),'--strip-all',str(tmp/'system-init')],check=True)
+        m['diagnostic_system_init_sha256'] = sha((tmp/'system-init').read_bytes())
+        assembly = tmp/'system-init.S'
+        assembly.write_text('.section .rodata.pbam00_ack_init,"a",@progbits\n.global pbam00_ack_init_start\n.global pbam00_ack_init_end\npbam00_ack_init_start:\n.incbin '+json.dumps(str(tmp/'system-init'))+'\npbam00_ack_init_end:\n.section .note.GNU-stack,"",@progbits\n')
+        init_object = tmp/'system-init.o'
+        subprocess.run([next(v for v in init_cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(init_object)],check=True)
+        cc[-1:-1] = ['-DPBAM00_ACK_INIT_DIAGNOSTIC=1']
+
     graphics_object = None
     if a.graphics_bundle:
         bundle = a.graphics_bundle.resolve()
@@ -203,7 +232,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
     subprocess.run(cc[1:],check=True)
     ld = shlex.split(commands[1]); rsp = Path(str(link)+'.rsp').read_text()
     assert rsp.split().count(str(obj))==1
-    (tmp/'link.rsp').write_text((str(graphics_object)+' ' if graphics_object else '') + rsp.replace(str(obj),new_obj))
+    (tmp/'link.rsp').write_text(''.join(str(o)+' ' for o in [graphics_object, init_object] if o) + rsp.replace(str(obj),new_obj))
     ld[ld.index('@'+str(link)+'.rsp')]='@'+str(tmp/'link.rsp'); ld[ld.index('-o')+1]=str(tmp/'init')
     subprocess.run(ld,check=True)
     subprocess.run([str(Path(ld[0]).parent/'llvm-strip'),'--strip-all',str(tmp/'init')],check=True)
