@@ -90,7 +90,7 @@ void PrepareAckStage() {
                 "service log synchronous writes failed: " + std::string(strerror(errno)) + "\n";
         // Short dumps exit normally, flushing logcat's FILE buffer before a warm reset.
         trace += "\nservice pbam00-trace-services /system/bin/logcat -d -t 1200 -b main -b system -b crash -v monotonic -f /dev/pbam00-service-logs/services.txt -r 128 -n 2 "
-                 "-e QSEE|qsee|Key[Mm]aster|keymaster|[Kk]eystore|RPMB|/dev/ion|CANNOT.LINK.EXECUTABLE|security.maintenance *:V\n"
+                 "-e QSEE|qsee|Key[Mm]aster|keymaster|[Kk]eystore|RPMB|/dev/ion|[Ss]end.command.ioctl|[Rr]egister.listener.ioctl|CANNOT.LINK.EXECUTABLE|security.maintenance *:V\n"
                  "    class core\n    user logd\n    group log\n    disabled\n    restart_period 4\n"
                  "\non early-fs\n    start pbam00-trace-services\n";
     }
