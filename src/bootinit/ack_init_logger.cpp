@@ -8,6 +8,9 @@
 #include <cerrno>
 #include <sys/stat.h>
 #include <cstdarg>
+#include <sys/xattr.h>
+#include <sys/syscall.h>
+#include <openssl/sha.h>
 
 static void PolicyPhase(const char* format, ...) {
     int saved = errno;
@@ -39,7 +42,32 @@ extern "C" int __wrap_selinux_android_restorecon(const char* path, unsigned int 
 extern "C" int __real_fexecve(int, char* const[], char* const[]);
 extern "C" int __wrap_fexecve(int fd, char* const args[], char* const env[]) {
     PolicyPhase("fexecve enter argv0=%s fd=%d\n", args && args[0] ? args[0] : "", fd);
+    struct stat st{};
+    char label[256] = {}, domain[256] = {};
+    ssize_t label_size = fgetxattr(fd, "security.selinux", label, sizeof(label)-1);
+    int current = open("/proc/self/attr/current", O_RDONLY | O_CLOEXEC);
+    if (current >= 0) { read(current, domain, sizeof(domain)-1); close(current); }
+    SHA256_CTX hash;
+    SHA256_Init(&hash);
+    unsigned char buffer[16384], digest[SHA256_DIGEST_LENGTH];
+    off_t offset = 0;
+    ssize_t bytes;
+    while ((bytes = pread(fd, buffer, sizeof(buffer), offset)) > 0) {
+        SHA256_Update(&hash, buffer, bytes);
+        offset += bytes;
+    }
+    SHA256_Final(digest, &hash);
+    char hex[2*SHA256_DIGEST_LENGTH+1];
+    for (unsigned i=0; i<SHA256_DIGEST_LENGTH; i++) snprintf(hex+2*i, 3, "%02x", digest[i]);
+    if (fstat(fd, &st) == 0)
+        PolicyPhase("exec fd size=%lld read=%lld sha256=%s label_len=%zd label=%s current=%s\n",
+                    static_cast<long long>(st.st_size), static_cast<long long>(offset), hex, label_size, label, domain);
+#ifdef PBAM00_ACK_INIT_EXECVEAT
+    PolicyPhase("exec handoff via execveat AT_EMPTY_PATH\n");
+    int result = syscall(__NR_execveat, fd, "", args, env, AT_EMPTY_PATH);
+#else
     int result = __real_fexecve(fd, args, env);
+#endif
     PolicyPhase("fexecve leave result=%d errno=%d\n", result, errno);
     return result;
 }

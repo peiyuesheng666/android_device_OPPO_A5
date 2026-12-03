@@ -8,6 +8,7 @@ ap.add_argument('dest', type=Path)
 ap.add_argument('--kernel-out', type=Path)
 ap.add_argument('--cache-trace', action='store_true')
 ap.add_argument('--init-policy-log', action='store_true', help='Link a diagnostic system init logger; stage it through boot-only binds')
+ap.add_argument('--init-execveat', action='store_true', help='Use the kernel fd-based exec ABI for the diagnostic remounter handoff')
 ap.add_argument('--graphics-bundle', type=Path, help='Hash-indexed output of build-ack-graphics.py; embedded in the boot init')
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
@@ -18,6 +19,8 @@ ap.add_argument('--unlimited-kmsg', action='store_true',
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
 ap.add_argument('--qsee-shm', action='store_true', help='Check the PBAM00 QSEE shared-memory DT addition')
 a = ap.parse_args()
+if a.init_execveat and not a.init_policy_log:
+    ap.error('--init-execveat requires --init-policy-log')
 if a.qsee_shm and not a.kernel_out:
     ap.error('--qsee-shm requires --kernel-out')
 prior, dest = a.prior.resolve(), a.dest.resolve()
@@ -178,6 +181,10 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         init_cc[-1] = str(tools.parent/'src/bootinit/ack_init_logger.cpp')
         init_cc[init_cc.index('-o')+1] = str(tmp/'init_logger.o')
         init_cc[init_cc.index('-MF')+1] = str(tmp/'init_logger.d')
+        if a.init_execveat:
+            init_cc[-1:-1] = ['-DPBAM00_ACK_INIT_EXECVEAT=1']
+            m['diagnostic_remounter_exec'] = 'execveat-AT_EMPTY_PATH'
+        init_cc[-1:-1] = ['-Iexternal/boringssl/src/include']
         subprocess.run(init_cc, check=True)
         init_ld = shlex.split(init_commands[1])
         init_rsp = tmp/'system-init.rsp'
@@ -185,6 +192,10 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         init_ld[init_ld.index('@'+str(init_link)+'.rsp')] = '@'+str(init_rsp)
         init_ld[init_ld.index('-o')+1] = str(tmp/'system-init')
         init_ld.append('-Wl,--wrap=security_load_policy,--wrap=security_setenforce,--wrap=selinux_android_restorecon,--wrap=fexecve')
+        init_crypto = Path('out/soong/.intermediates/external/boringssl/libcrypto_static/android_arm64_armv8-a_cortex-a53_static/libcrypto_static.a')
+        assert init_crypto.is_file()
+        init_ld.append(str(init_crypto))
+        m['diagnostic_init_crypto_sha256'] = sha(init_crypto.read_bytes())
         subprocess.run(init_ld, check=True)
         subprocess.run([str(Path(init_ld[0]).parent/'llvm-strip'),'--strip-all',str(tmp/'system-init')],check=True)
         m['diagnostic_system_init_sha256'] = sha((tmp/'system-init').read_bytes())
