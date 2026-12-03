@@ -2,6 +2,7 @@
 // Boot-only ACK adaptation after first-stage mount, before init reads vendor rc.
 #include <android-base/file.h>
 #include <android-base/strings.h>
+#include <linux/fs.h>
 #include <sys/klog.h>
 #include <sys/sysmacros.h>
 #include <algorithm>
@@ -72,16 +73,29 @@ void PrepareAckStage() {
         chown(service_logs.c_str(), 1036, 1007) == 0 &&
         setxattr(service_logs.c_str(), "security.selinux", context, sizeof(context), 0) == 0 &&
         mkdir(alias, 0700) == 0 && mount(service_logs.c_str(), alias, nullptr, MS_BIND, nullptr) == 0;
+    std::string report;
     if (have_service_log) {
+        // ext4 passes its synchronous-write flag to newly created and rotated log files.
+        android::base::unique_fd log_dir(open(service_logs.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));
+        long flags = 0;
+        bool durable = log_dir >= 0 && ioctl(log_dir, FS_IOC_GETFLAGS, &flags) == 0;
+        if (durable) {
+            flags |= FS_SYNC_FL;
+            durable = ioctl(log_dir, FS_IOC_SETFLAGS, &flags) == 0 && fsync(log_dir) == 0;
+        }
+        report += durable ? "service log synchronous writes enabled\n" :
+                "service log synchronous writes failed: " + std::string(strerror(errno)) + "\n";
         // Short dumps exit normally, flushing logcat's FILE buffer before a warm reset.
         trace += "\nservice pbam00-trace-services /system/bin/logcat -d -t 1200 -b main -b system -b crash -v monotonic -f /dev/pbam00-service-logs/services.txt -r 128 -n 2 "
                  "-e QSEE|qsee|Key[Mm]aster|keymaster|[Kk]eystore|RPMB|/dev/ion|CANNOT.LINK.EXECUTABLE|security.maintenance *:V\n"
                  "    class core\n    user logd\n    group log\n    disabled\n    restart_period 4\n"
                  "\non early-fs\n    start pbam00-trace-services\n";
     }
+    // init records the result of stat(2) in kmsg; never open the RPMB endpoint here.
+    trace += "\non early-fs\n    wait /dev/block/mmcblk0rpmb 0.03\n"
+             "    wait /dev/qseecom 0.03\n";
     const char* old_mmc = "/dev/block/platform/soc/7824900.sdhci";
     const char* new_mmc = "/dev/block/platform/soc@0/7824900.mmc";
-    std::string report;
     auto apply = [&](const char* path, const char* oldval, const char* newval, const std::string& extra = {}) {
         bool ok = AdaptConfig(path, oldval, newval, extra);
         report += std::string(path) + (ok ? " ok\n" : " failed: " + std::string(strerror(errno)) + "\n");
