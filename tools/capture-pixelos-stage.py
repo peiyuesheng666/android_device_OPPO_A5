@@ -24,7 +24,7 @@ try:
     for name in found:
         if not re.fullmatch(re.escape(where)+r'/a5-pixelos-[a-f0-9-]{36}',name): continue
         files=remote('ls -1 '+name).decode().splitlines()
-        if 'first-stage.txt' not in files: continue
+        if not any(f == 'first-stage.txt' or re.fullmatch(r'kmsg-[0-9]+\.txt', f) for f in files): continue
         loc=out/Path(name).name
         loc.mkdir(exist_ok=True)
         index={}
