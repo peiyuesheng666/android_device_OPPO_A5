@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a boot-only A5 stage probe using the matching PixelOS Soong objects."""
 from pathlib import Path
-import argparse, gzip, hashlib, json, os, runpy, shlex, struct, subprocess, tempfile
+import argparse, gzip, hashlib, json, os, runpy, shlex, struct, subprocess, tempfile, zlib
 ap = argparse.ArgumentParser()
 ap.add_argument('prior', type=Path)
 ap.add_argument('dest', type=Path)
@@ -10,7 +10,10 @@ ap.add_argument('--cache-trace', action='store_true')
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
+ap.add_argument('--qsee-shm', action='store_true', help='Check the PBAM00 QSEE shared-memory DT addition')
 a = ap.parse_args()
+if a.qsee_shm and not a.kernel_out:
+    ap.error('--qsee-shm requires --kernel-out')
 prior, dest = a.prior.resolve(), a.dest.resolve()
 tools = Path(__file__).resolve().parent
 android = Path('/root/sheng-pixelos/android')
@@ -38,6 +41,33 @@ if a.kernel_out:
     compressed=(kout/'arch/arm64/boot/Image.gz').read_bytes()
     image=(kout/'arch/arm64/boot/Image').read_bytes()
     dtb=(kout/'arch/arm64/boot/dts/qcom/sdm450-oppo-a5-lk.dtb').read_bytes()
+    if a.qsee_shm:
+        # LK applies a signed overlay to this tree. Accept only the one new
+        # A5 DMA pool, including its exact size, range and reuse policy.
+        unpack = zlib.decompressobj(wbits=31)
+        unpack.decompress(k)
+        baseline = unpack.unused_data
+        assert unpack.eof and sha(baseline) == m['dtb_sha256']
+        pool = '/reserved-memory/a5-qsee-shm'
+        with tempfile.TemporaryDirectory(prefix='pbam00-dtb-') as work:
+            path = Path(work) / 'candidate.dtb'
+            path.write_bytes(dtb)
+            def get(*args):
+                return subprocess.check_output(['fdtget', *args], text=True).strip()
+            assert set(get('-p', str(path), pool).split()) == {
+                'compatible', 'reusable', 'size', 'alignment', 'alloc-ranges'}
+            assert not get('-l', str(path), pool)
+            assert get('-t', 's', str(path), pool, 'compatible') == 'shared-dma-pool'
+            for prop, values in {'size': [0, 0x1000000], 'alignment': [0, 0x400000],
+                                 'alloc-ranges': [0, 0x80000000, 0, 0x80000000],
+                                 'reusable': []}.items():
+                assert [int(v, 16) for v in get('-t', 'x', str(path), pool, prop).split()] == values
+            subprocess.run(['fdtput', '-r', str(path), pool], check=True)
+            canonical = ['dtc', '-qqq', '-s', '-I', 'dtb', '-O', 'dtb']
+            assert subprocess.check_output(canonical, input=baseline) == subprocess.check_output(
+                canonical, input=path.read_bytes()), 'unexpected additional DT changes'
+        m['prior_dtb_sha256'] = m['dtb_sha256']
+        m['dtb_sha256'] = sha(dtb)
     assert sha(dtb)==m['dtb_sha256'] and gzip.decompress(compressed)==image and release.encode() in image
     m['lk_fdt_clearance_bytes']=helper['check_lk_image'](image)
     k=compressed+dtb; ks=len(k); start=((page+ks+page-1)//page)*page
