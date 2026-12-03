@@ -44,6 +44,25 @@ bool AdaptConfig(const char* path, const char* old_value, const char* new_value,
     return ok;
 }
 
+// Optional host-issued token for one fully archived old log bank. The kernel
+// rechecks every identity field and refuses a current-boot or changed bank.
+std::string AcknowledgeArchivedBootlog() {
+#ifdef PBAM00_ACK_ARCHIVED_BOOTLOG_TOKEN
+    std::string before, after;
+    if (!android::base::ReadFileToString("/sys/kernel/a5_bootlog/status", &before))
+        return "archived bootlog status unavailable\n";
+    android::base::unique_fd ack(open("/sys/kernel/a5_bootlog/ack", O_WRONLY | O_CLOEXEC | O_NOFOLLOW));
+    bool ok = ack >= 0 && android::base::WriteStringToFd(PBAM00_ACK_ARCHIVED_BOOTLOG_TOKEN, ack);
+    int saved = errno;
+    android::base::ReadFileToString("/sys/kernel/a5_bootlog/status", &after);
+    return std::string("archived bootlog SHA256=" PBAM00_ACK_ARCHIVED_BOOTLOG_SHA256 "\n") +
+        "before: " + before + (ok ? "explicit archived bank ACK accepted\n" :
+        "explicit archived bank ACK rejected: " + std::string(strerror(saved)) + "\n") + "after: " + after;
+#else
+    return {};
+#endif
+}
+
 void PrepareAckStage() {
     std::string board, cmd, bootid;
     if (!android::base::ReadFileToString("/proc/cmdline", &cmd) ||
@@ -81,6 +100,7 @@ void PrepareAckStage() {
         mkdir(alias, 0700) == 0 && mount(service_logs.c_str(), alias, nullptr, MS_BIND, nullptr) == 0;
     android::base::unique_fd cache_fd(open("/cache", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
     std::string report = cache_fd >= 0 ? ReclaimArchivedAckTraces(cache_fd) : "cache archive open failed\n";
+    report += AcknowledgeArchivedBootlog();
     if (!PrepareAckGraphics(report)) {
         report += "native ACK graphics overlay failed: " + std::string(strerror(errno)) + "\n";
     }

@@ -11,6 +11,7 @@ ap.add_argument('--graphics-bundle', type=Path, help='Hash-indexed output of bui
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
 ap.add_argument('--archived-cache', type=Path, help='Verified host tar archive; reclaim matching old 8MiB cache traces at first stage')
+ap.add_argument('--archived-bootlog', type=Path, help='Verified decode-bootlog archive directory; issue one exact old-bank ACK in first stage')
 ap.add_argument('--unlimited-kmsg', action='store_true',
                 help='Keep userspace shutdown/fatal diagnostics in kmsg for this ACK probe')
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
@@ -139,6 +140,30 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         cc[-1:-1] = ['-include', str(definition)]
         m['archived_cache_input_sha256'] = sha(archive.read_bytes())
         m['archived_cache_reclaim_plan'] = plan
+
+    if a.archived_bootlog:
+        archive = a.archived_bootlog.resolve()
+        raw = (archive/'logdump-tail.bin').read_bytes()
+        saved = json.loads((archive/'manifest.json').read_text())
+        decoded = runpy.run_path(str(tools/'decode-bootlog.py'))['inspect'](raw)
+        assert saved['sha256'] == decoded['sha256'] == sha(raw)
+        assert saved['banks'] == decoded['banks']
+        records = [r for r in saved['records'] if r['valid']]
+        assert records
+        for record in records:
+            payload = raw[record['offset']+4096:record['offset']+4096+record['length']]
+            assert (archive/record['payload_file']).read_bytes() == payload
+            assert sha(payload) == record['payload_sha256']
+        banks = sorted((b for b in decoded['banks'] if b.get('state') == 'protected' and 'ack_token' in b),
+                       key=lambda b: (b['generation'], b['bank']))
+        assert banks, 'No archived protected bank eligible for exact ACK'
+        token = banks[0]['ack_token']
+        definition = tmp/'ack-bootlog-input.hpp'
+        definition.write_text('#define PBAM00_ACK_ARCHIVED_BOOTLOG_TOKEN ' + json.dumps(token+'\n') +
+            '\n#define PBAM00_ACK_ARCHIVED_BOOTLOG_SHA256 ' + json.dumps(sha(raw)) + '\n')
+        cc[-1:-1] = ['-include', str(definition)]
+        m['archived_bootlog_sha256'] = sha(raw)
+        m['archived_bootlog_ack_token'] = token
 
     graphics_object = None
     if a.graphics_bundle:
