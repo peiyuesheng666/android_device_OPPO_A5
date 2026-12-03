@@ -101,7 +101,20 @@ void PrepareAckStage() {
         report += std::string(path) + (ok ? " ok\n" : " failed: " + std::string(strerror(errno)) + "\n");
     };
     apply("/vendor/etc/fstab.qcom", old_mmc, new_mmc, "");
-    apply("/vendor/etc/selinux/vendor_file_contexts", old_mmc, new_mmc, "");
+    // Older PBAM00 vendor builds still declare only the downstream controller path.
+    const char* context_path = "/vendor/etc/selinux/vendor_file_contexts";
+    const std::string ssd_rule = "/dev/block/platform/soc@0/7824900\\.mmc/by-name/ssd    u:object_r:ssd_device:s0\n";
+    const char* legacy_rule = "/dev/block/platform/soc/7824900.sdhci/by-name/ssd                   u:object_r:ssd_device:s0\n";
+    std::string contexts;
+    if (!android::base::ReadFileToString(context_path, &contexts)) {
+        report += "SSD label map read failed\n";
+    } else if (contexts.find(ssd_rule) != std::string::npos) {
+        report += "ACK SSD label map present\n";
+    } else if (contexts.find("/dev/block/platform/soc@0/7824900\\.mmc/by-name/ssd") == std::string::npos) {
+        apply(context_path, legacy_rule, legacy_rule, "\n" + ssd_rule);
+    } else {
+        report += "unexpected ACK SSD label map\n";
+    }
     // Provide the device-tree rule to probes booting a previously installed vendor.
     apply("/vendor/etc/ueventd.rc",
           "# SPDX-License-Identifier: Apache-2.0\n# PBAM00 A.35 graphics nodes;",
