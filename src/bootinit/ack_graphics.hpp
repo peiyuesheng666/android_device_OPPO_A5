@@ -9,6 +9,8 @@
 extern "C" const unsigned char pbam00_ack_graphics_start[];
 extern "C" const unsigned char pbam00_ack_graphics_end[];
 namespace {
+static bool ack_graphics_ready;
+static constexpr char ack_graphics_stage[] = "/dev/pbam00-ack-graphics";
 struct AckGraphicsFile {
     std::string path;
     std::string context;
@@ -42,11 +44,14 @@ bool PrepareAckGraphics(std::string& report) {
         cursor += size;
     }
     if (cursor != end) return false;
-    const std::string stage = "/dev/pbam00-ack-graphics";
+    const std::string& stage = ack_graphics_stage;
     if (mkdir(stage.c_str(), 0700) ||
         mount("tmpfs", stage.c_str(), "tmpfs", MS_NOSUID | MS_NODEV, "mode=0700,size=192m")) return false;
+    constexpr char stage_context[] = "u:object_r:overlayfs_file:s0";
+    if (setxattr(stage.c_str(), "security.selinux", stage_context, sizeof(stage_context), 0)) return false;
     const std::string upper = stage + "/upper", work = stage + "/work";
     if (mkdir(upper.c_str(), 0755) || mkdir(work.c_str(), 0700)) return false;
+    if (setxattr(work.c_str(), "security.selinux", stage_context, sizeof(stage_context), 0)) return false;
     auto label_dir = [&](const std::string& target, const std::string& original) {
         char label[256];
         ssize_t size = getxattr(original.c_str(), "security.selinux", label, sizeof(label));
@@ -65,13 +70,42 @@ bool PrepareAckGraphics(std::string& report) {
         if (fd < 0 || !android::base::WriteFully(fd, file.data, file.size) || fchmod(fd, file.mode) ||
             fsetxattr(fd, "security.selinux", file.context.c_str(), file.context.size() + 1, 0)) return false;
     }
-    const std::string options = "lowerdir=/vendor,upperdir=" + upper + ",workdir=" + work;
-    if (mount("overlay", "/vendor", "overlay", MS_RDONLY | MS_NOSUID | MS_NODEV, options.c_str())) return false;
-    report += "native ACK graphics overlay active, files=" + std::to_string(files.size()) +
+    ack_graphics_ready = true;
+    report += "native ACK graphics overlay staged, files=" + std::to_string(files.size()) +
         (renderer ? "; SwiftShader CPU diagnostic, GPU unverified\n" : "; external renderer\n");
+    return true;
+}
+bool AckGraphicsConfig(const char* path, const std::string& content) {
+    if (!ack_graphics_ready || strncmp(path, "/vendor/", 8)) return false;
+    const std::string relative = path + 8;
+    for (size_t pos = relative.find('/'); pos != std::string::npos; pos = relative.find('/', pos + 1)) {
+        const std::string parent = relative.substr(0, pos), target = std::string(ack_graphics_stage) + "/upper/" + parent;
+        if (mkdir(target.c_str(), 0755) && errno != EEXIST) return false;
+        char label[256];
+        ssize_t size = getxattr(("/vendor/" + parent).c_str(), "security.selinux", label, sizeof(label));
+        if (size <= 0 || setxattr(target.c_str(), "security.selinux", label, size, 0)) return false;
+    }
+    std::string target = std::string(ack_graphics_stage) + "/upper/" + relative;
+    char label[256];
+    ssize_t size = getxattr(path, "security.selinux", label, sizeof(label));
+    if (size <= 0) return false;
+    android::base::unique_fd fd(open(target.c_str(), O_CREAT | O_TRUNC | O_WRONLY | O_CLOEXEC | O_NOFOLLOW, 0444));
+    return fd >= 0 && android::base::WriteStringToFd(content, fd) && fchmod(fd, 0444) == 0 &&
+        fsetxattr(fd, "security.selinux", label, size, 0) == 0;
+}
+bool MountAckGraphics(std::string& report) {
+    if (!ack_graphics_ready) return true;
+    const std::string options = "lowerdir=/vendor,upperdir=" + std::string(ack_graphics_stage) + "/upper,workdir=" + std::string(ack_graphics_stage) + "/work";
+    if (mount("overlay", "/vendor", "overlay", MS_RDONLY | MS_NOSUID | MS_NODEV, options.c_str())) return false;
+    report += "native ACK graphics overlay mounted after configuration staging; no vendor child binds\n";
     return true;
 }
 }
 #else
-namespace { bool PrepareAckGraphics(std::string&) { return true; } }
+namespace {
+static constexpr bool ack_graphics_ready = false;
+bool PrepareAckGraphics(std::string&) { return true; }
+bool AckGraphicsConfig(const char*, const std::string&) { return false; }
+bool MountAckGraphics(std::string&) { return true; }
+}
 #endif

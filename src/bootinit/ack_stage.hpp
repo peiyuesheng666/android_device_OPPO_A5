@@ -25,6 +25,7 @@ bool AdaptConfig(const char* path, const char* old_value, const char* new_value,
         return true;
     }
     content += extra;
+    if (ack_graphics_ready) return AckGraphicsConfig(path, content);
     // Persist the source inode's vendor SELinux label on ext4. tmpfs inodes
     // created before the first policy load can resolve to tmpfs:s0 afterward.
     char tmp[] = "/cache/.pbam00-config-XXXXXX";
@@ -153,10 +154,15 @@ void PrepareAckStage() {
           "service keymaster-3-0 /vendor/bin/hw/android.hardware.keymaster@3.0-service-qti\n"
           "    class early_hal\n    user system\n    group system drmrpc\n"
           "    interface android.hardware.keymaster@3.0::IKeymasterDevice default\n\n");
+    if (!MountAckGraphics(report)) report += "native graphics mount failed: " + std::string(strerror(errno)) + "\n";
     if (cmd.find("a5cachetrace=1")!=std::string::npos) {
         report += StartCacheTrace(dir) ? "late cache trace started\n" : "late cache trace failed: " + std::string(strerror(errno)) + "\n";
     }
-    android::base::WriteStringToFile(report, dir + "/first-stage.txt", 0600, 0, 0);
+    android::base::unique_fd first_report(open((dir + "/first-stage.txt").c_str(),
+        O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600));
+    if (first_report >= 0 && android::base::WriteStringToFd(report, first_report)) fsync(first_report);
+    android::base::unique_fd trace_directory(open(dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));
+    if (trace_directory >= 0) fsync(trace_directory);
     // Keep init as PID 1. Access checks on later samples remain under the real policy.
     auto snapshot = [&](const char* suffix) {
         static char buffer[512 * 1024];
