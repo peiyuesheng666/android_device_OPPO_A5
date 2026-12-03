@@ -4,7 +4,10 @@ import argparse, hashlib, json, re, subprocess
 from pathlib import Path
 p = argparse.ArgumentParser()
 p.add_argument('observation',type=Path)
+p.add_argument('--boot-id', help='Collect one attributed ACK boot without duplicating older trials')
 a = p.parse_args()
+if a.boot_id and not re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", a.boot_id):
+    p.error("invalid ACK boot ID")
 out = a.observation.resolve()
 adb = [str(out.parents[2] / 'tools/adb-partition-tool/vendor/platform-tools/adb.exe'), '-s','b658f72c','exec-out']
 def remote(command):
@@ -16,7 +19,8 @@ assert remote('readlink -f /dev/block/bootdevice/by-name/cache; cat /sys/class/b
 where='/tmp/a5-stage-trace-ro'
 remote('grep -qx PARTNAME=cache /sys/class/block/mmcblk0p33/uevent && ! grep -q "mmcblk0p33\\| /cache " /proc/mounts && mkdir -p '+where+' && mount -t ext4 -o ro,noload /dev/block/mmcblk0p33 '+where)
 try:
-    found=remote('ls -1d '+where+'/a5-pixelos-*').decode().splitlines()
+    pattern = '/a5-pixelos-' + (a.boot_id or '*')
+    found=remote('ls -1d '+where+pattern).decode().splitlines()
     for name in found:
         if not re.fullmatch(re.escape(where)+r'/a5-pixelos-[a-f0-9-]{36}',name): continue
         files=remote('ls -1 '+name).decode().splitlines()
