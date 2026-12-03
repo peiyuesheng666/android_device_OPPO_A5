@@ -9,6 +9,8 @@ ap.add_argument('--kernel-out', type=Path)
 ap.add_argument('--cache-trace', action='store_true')
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
+ap.add_argument('--unlimited-kmsg', action='store_true',
+                help='Keep userspace shutdown/fatal diagnostics in kmsg for this ACK probe')
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
 ap.add_argument('--qsee-shm', action='store_true', help='Check the PBAM00 QSEE shared-memory DT addition')
 a = ap.parse_args()
@@ -143,6 +145,8 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
     if a.cache_trace:
         assert a.kernel_out and b'A5CACHE1 ' in image
         cmd+=' a5cachetrace=1'
+    if a.unlimited_kmsg:
+        cmd += ' printk.devkmsg=on'
     assert len(cmd.encode('ascii')) < 512 and guard in cmd.split() and not any(t.startswith('rdinit=') for t in cmd.split())
     (tmp/'kernel').write_bytes(k); (tmp/'rd').write_bytes(packed)
     version='.'.join(str((osbits>>shift)&127) for shift in (25,18,11))

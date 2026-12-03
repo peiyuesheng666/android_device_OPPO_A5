@@ -88,9 +88,10 @@ void PrepareAckStage() {
         }
         report += durable ? "service log synchronous writes enabled\n" :
                 "service log synchronous writes failed: " + std::string(strerror(errno)) + "\n";
+        // Retain all main/system/crash messages, including the actual shutdown requester.
         // Short dumps exit normally, flushing logcat's FILE buffer before a warm reset.
-        trace += "\nservice pbam00-trace-services /system/bin/logcat -d -t 1200 -b main -b system -b crash -v monotonic -f /dev/pbam00-service-logs/services.txt -r 128 -n 2 "
-                 "-e QSEE|qsee|Key[Mm]aster|keymaster|[Kk]eystore|RPMB|/dev/ion|[Ss]end.command.ioctl|[Rr]egister.listener.ioctl|CANNOT.LINK.EXECUTABLE|security.maintenance *:V\n"
+        trace += "\nservice pbam00-trace-services /system/bin/logcat -d -t 2400 -b main -b system -b crash -v monotonic -f /dev/pbam00-service-logs/services.txt -r 256 -n 2 "
+                 "*:V\n"
                  "    class core\n    user logd\n    group log\n    disabled\n    restart_period 4\n"
                  "\non early-fs\n    start pbam00-trace-services\n";
     }
