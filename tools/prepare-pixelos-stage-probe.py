@@ -7,6 +7,8 @@ ap.add_argument('prior', type=Path)
 ap.add_argument('dest', type=Path)
 ap.add_argument('--kernel-out', type=Path)
 ap.add_argument('--cache-trace', action='store_true')
+ap.add_argument('--quiet-console', action='store_true',
+                help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
 a = ap.parse_args()
 prior, dest = a.prior.resolve(), a.dest.resolve()
@@ -70,6 +72,10 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
     old_guard = f"a5bootguard={m['bootguard_seconds']}"
     assert [arg for arg in args if arg.startswith('a5bootguard=')] == [old_guard]
     args[args.index(old_guard)] = guard
+    if a.quiet_console:
+        assert args.count('initcall_debug') == args.count('loglevel=8') == 1
+        args.remove('initcall_debug')
+        args[args.index('loglevel=8')] = 'loglevel=4'
     cmd = ' '.join(args)
     if a.cache_trace:
         assert a.kernel_out and b'A5CACHE1 ' in image

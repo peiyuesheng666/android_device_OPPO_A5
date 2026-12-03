@@ -29,6 +29,9 @@ def check_recovery():
 
 host_tools = Path('/root/sheng-pixelos/android/out/host/linux-x86/bin')
 prior_ids = {p.name for p in args.previous.iterdir() if p.is_dir() and p.name.startswith('a5-pixelos-')}
+prior_index = args.previous / 'journal-check.json'
+if prior_index.is_file():
+    prior_ids.update(json.loads(prior_index.read_text())['seen'])
 assert prior_ids, 'Previous observation has no boot IDs'
 with tempfile.TemporaryDirectory(prefix='pbam00-journal-') as work:
     temp = Path(work)
