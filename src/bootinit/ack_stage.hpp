@@ -125,7 +125,12 @@ void PrepareAckStage() {
           "# SPDX-License-Identifier: Apache-2.0\n# PBAM00 A.35 graphics nodes;",
           "# SPDX-License-Identifier: Apache-2.0\n"
           "# Parallelize the complete sysfs labeling pass on PBAM00.\n"
-          "parallel_restorecon enabled\n\n"
+          "parallel_restorecon enabled\n"
+          "parallel_restorecon_dir /sys\n"
+          "parallel_restorecon_dir /sys/module\n"
+          "parallel_restorecon_dir /sys/devices\n"
+          "parallel_restorecon_dir /sys/devices/virtual\n"
+          "\n"
           "# A.35 librpmb opens the MMC RPMB character device under /dev/block.\n"
           "subsystem mmc_rpmb\n"
           "    devname uevent_devpath\n"
