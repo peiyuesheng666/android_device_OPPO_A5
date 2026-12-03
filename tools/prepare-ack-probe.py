@@ -13,6 +13,23 @@ SOURCE_SHA = 'd338227222d4ee7985499328208a34f53fb0de64ad6680582b3d8cf105e7bc6e'
 PARTITION_BYTES = 67108864
 sha = lambda data: hashlib.sha256(data).hexdigest()
 
+# Stock PBAM00 LK places the arm64 Image and firmware-fixed FDT here.
+# image_size in the arm64 header includes BSS and early page tables.
+LK_IMAGE_BASE = 0x10080000
+LK_FDT_BASE = 0x13400000
+
+
+def check_lk_image(image):
+    if len(image) < 64 or image[56:60] != b'ARMd':
+        raise ValueError('Expected an arm64 Image')
+    image_size = struct.unpack_from('<Q', image, 16)[0]
+    if image_size < len(image):
+        raise ValueError('Invalid arm64 image_size for the PBAM00 boot image')
+    end = LK_IMAGE_BASE + image_size
+    if end > LK_FDT_BASE:
+        raise ValueError(f'PBAM00 kernel ends at {end:#x}, overlapping the LK FDT at {LK_FDT_BASE:#x}')
+    return LK_FDT_BASE - end
+
 def cpio_read(data):
     entries, pos = [], 0
     while pos + 110 <= len(data):
@@ -50,6 +67,7 @@ def main():
     parser.add_argument('--kernel-out', required=True, type=Path)
     parser.add_argument('--mkbootimg', required=True, type=Path)
     parser.add_argument('--output-dir', required=True, type=Path)
+    parser.add_argument('--cache-snapshot', action='store_true', help='Include PBAM00 boot-only cache logger')
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=False)
     original = args.source_recovery.read_bytes()
@@ -62,30 +80,87 @@ def main():
     before = {name: (list(fields), body) for name, fields, body in entries}
     assert 'system/bin/recovery' in before and 'init' in before
     changed = []
+    config = (args.kernel_out / '.config').read_text().splitlines()
+    use_binderfs = 'CONFIG_ANDROID_BINDERFS=y' in config
+    if use_binderfs:
+        devices = next(line for line in config if line.startswith('CONFIG_ANDROID_BINDER_DEVICES='))
+        binder_nodes = ('binder', 'hwbinder', 'vndbinder')
+        if not set(binder_nodes).issubset(devices.partition('=')[2].strip('"').split(',')):
+            raise ValueError('ACK probe requires binder, hwbinder and vndbinder in binderfs')
+    capture_name = 'system/etc/a5-ack-cache.sh'
+    if args.cache_snapshot:
+        capture = Path(__file__).with_name('ack-cache-snapshot.sh').read_bytes()
+        assert capture_name not in before and capture.startswith(b'#!/system/bin/sh\n')
     new_entries = []
     for name, fields, body in entries:
+        if name == 'prop.default':
+            # On the ACK DRM backend an unspecified format falls back to RGB565.
+            # A5 minui draws four-byte pixels; BGRX selects DRM_FORMAT_XRGB8888.
+            assert stat.S_ISREG(fields[1]) and b'ro.minui.pixel_format=' not in body
+            body = body.rstrip(b'\n') + b'\nro.minui.pixel_format=BGRX_8888\n'
         if name == 'init.recovery.qcom.rc':
             assert stat.S_ISREG(fields[1])
             assert body.count(b'7000000.dwc3') == 1
             assert body.count(b'/dev/block/platform/soc/7824900.sdhci') == 1
             body = body.replace(b'7000000.dwc3', b'7000000.usb').replace(
                 b'/dev/block/platform/soc/7824900.sdhci', b'/dev/block/platform/soc@0/7824900.mmc')
+        if name == 'system/etc/init/hw/init.rc' and use_binderfs:
+            classic = b'    # PBAM00 stock kernel provides /dev/binder directly.\n    chmod 0666 /dev/binder\n'
+            if body.count(classic) != 1 or body.count(b'    start servicemanager\n') != 1:
+                raise ValueError('Unrecognized PBAM00 recovery Binder init layout')
+            if body.index(classic) > body.index(b'    start servicemanager\n'):
+                raise ValueError('Binder setup must precede servicemanager')
+            binder_setup = ['    mkdir /dev/binderfs 0755 root root',
+                            '    mount binder binder /dev/binderfs']
+            for node in binder_nodes:
+                binder_setup.extend([f'    chmod 0666 /dev/binderfs/{node}',
+                                     f'    symlink /dev/binderfs/{node} /dev/{node}'])
+            body = body.replace(classic, ('\n'.join(binder_setup) + '\n').encode())
+        if args.cache_snapshot and name == 'system/etc/init/hw/init.rc':
+            anchor = b'    start servicemanager\n'
+            assert body.count(anchor) == 1
+            body = body.replace(anchor, b'    start a5_ack_capture\n' + anchor)
+            body += (b'\nservice a5_ack_capture /system/bin/sh /system/etc/a5-ack-cache.sh\n'
+                     b'    user root\n    seclabel u:r:recovery:s0\n    disabled\n    oneshot\n')
+        if args.cache_snapshot and name == 'TRAILER!!!':
+            metadata = list(before['system/etc/init/hw/init.rc'][0])
+            metadata[0] = max(f[0] for _, f, _ in entries) + 1
+            metadata[1:5] = [stat.S_IFREG | 0o644, 0, 0, 1]
+            new_entries.append((capture_name, metadata, capture))
         if body != before[name][1]:
             changed.append(name)
         new_entries.append((name, fields, body))
-    assert changed == ['init.recovery.qcom.rc'], changed
+    expected = {'init.recovery.qcom.rc', 'prop.default'}
+    if use_binderfs or args.cache_snapshot:
+        expected.add('system/etc/init/hw/init.rc')
+    assert len(changed) == len(expected) and set(changed) == expected, changed
     ramdisk = gzip.compress(cpio_write(new_entries), mtime=0)
     parsed = cpio_read(gzip.decompress(ramdisk))
-    assert len(parsed) == len(entries)
+    assert len(parsed) == len(entries) + int(args.cache_snapshot)
+    parsed_files = {name: body for name, _, body in parsed}
+    if use_binderfs:
+        init = parsed_files['system/etc/init/hw/init.rc']
+        start = init.index(b'    start servicemanager\n')
+        assert b'    mount binder binder /dev/binderfs\n' in init[:start]
+        for node in binder_nodes:
+            chmod = f'    chmod 0666 /dev/binderfs/{node}\n'.encode()
+            link = f'    symlink /dev/binderfs/{node} /dev/{node}\n'.encode()
+            assert chmod in init[:start] and link in init[:start]
+            assert init.index(chmod) < init.index(link) < start
     for name, fields, body in parsed:
+        if args.cache_snapshot and name == capture_name:
+            assert body == capture and fields[1] == stat.S_IFREG | 0o644
+            continue
         previous_fields, previous_body = before[name]
         assert fields[:6] == previous_fields[:6] and fields[7:11] == previous_fields[7:11]
         if name not in changed:
             assert body == previous_body, name
     image = (args.kernel_out / 'arch/arm64/boot/Image').read_bytes()
-    assert image[56:60] == b'ARMd'
+    fdt_clearance = check_lk_image(image)
     release = (args.kernel_out / 'include/config/kernel.release').read_text().strip()
     assert release == '7.3.0-peiyuesheng-OPPOA5-kernel', release
+    if b'Linux version ' + release.encode('ascii') + b' ' not in image:
+        raise ValueError('Compiled Image release differs from kernel.release')
     compressed = (args.kernel_out / 'arch/arm64/boot/Image.gz').read_bytes()
     assert gzip.decompress(compressed) == image
     dtb = (args.kernel_out / 'arch/arm64/boot/dts/qcom/sdm450-oppo-a5-lk.dtb').read_bytes()
@@ -117,9 +192,14 @@ def main():
     assert boot[new_rd_start:new_rd_start + len(ramdisk)] == ramdisk
     output.write_bytes(boot + bytes(PARTITION_BYTES - len(boot)))
     report = {'purpose': 'ACK kernel and root ADB bring-up only; not Android boot completion or recovery display acceptance',
-              'source_recovery_sha256': SOURCE_SHA, 'kernel_release': release,
+              'source_recovery_sha256': SOURCE_SHA, 'kernel_release': release, 'lk_fdt_clearance_bytes': fdt_clearance,
               'kernel_sha256': sha(kernel), 'dtb_sha256': sha(dtb), 'ramdisk_sha256': sha(ramdisk),
-              'changed_ramdisk_entries': changed, 'all_other_ramdisk_bytes_preserved': True,
+              'changed_ramdisk_entries': changed,
+              'added_ramdisk_entries': [capture_name] if args.cache_snapshot else [],
+              'cache_snapshot_sha256': sha(capture) if args.cache_snapshot else None,
+              'binderfs_default_nodes': list(binder_nodes) if use_binderfs else [],
+              'binderfs_setup_precedes_servicemanager': use_binderfs,
+              'all_other_ramdisk_bytes_preserved': True,
               'cmdline': cmdline, 'ramoops_address': '0x93f00000', 'output': str(output),
               'image_bytes': PARTITION_BYTES, 'image_sha256': sha(output.read_bytes()),
               'intended_partition': 'boot/mmcblk0p27', 'device_writes': False, 'recovery_partition_written': False,

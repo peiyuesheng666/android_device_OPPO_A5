@@ -58,6 +58,30 @@ def main():
             return 2
         time.sleep(2)
     (dest/'identity.txt').write_text('\n'.join(identity)+'\n')
+    # In Windows adb shell mode, newlines can be translated even with -T.
+    # command() uses exec-out. Verify each persistent cache sample on both ends.
+    cache_samples = []
+    mountinfo = command('cache-mount',
+        'cat /sys/class/block/mmcblk0p33/dev; readlink -f /dev/block/bootdevice/by-name/cache; '
+        'cat /proc/self/mountinfo').decode(errors='replace').splitlines()
+    if (len(mountinfo) >= 2 and re.fullmatch(r'[0-9]+:[0-9]+', mountinfo[0])
+            and mountinfo[1] == '/dev/block/mmcblk0p33' and any(
+                len(parts := line.split()) >= 10 and parts[2:5] == [mountinfo[0], '/', '/cache']
+                and ' - ext4 ' in line for line in mountinfo[2:])):
+        listing = command('cache-samples', 'for f in /cache/a5-ack-*/sample-*/*.txt; do '
+                          '[ -f "$f" ] && echo "$f"; done').decode(errors='replace')
+        for filename in sorted(set(listing.splitlines())):
+            sample = re.fullmatch(r'/cache/a5-ack-([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/'
+                                  r'sample-([0-9]|1[0-9]|2[0-3])/(state|dmesg)\.txt', filename)
+            if not sample:
+                continue
+            boot_id, index, kind = sample.groups()
+            name = f'cache-{boot_id}-{index}-{kind}'
+            digest = command(name+'-sha256', 'sha256sum '+filename).split()
+            raw_sample = command(name, 'cat '+filename)
+            if not digest or digest[0] != hashlib.sha256(raw_sample).hexdigest().encode():
+                raise RuntimeError('Incomplete cache sample: '+filename)
+            cache_samples.append({'path': filename, 'sha256': digest[0].decode(), 'bytes': len(raw_sample)})
     geometry = command('geometry', 'readlink -f /dev/block/bootdevice/by-name/logdump; cat /sys/class/block/mmcblk0p55/start; cat /sys/class/block/mmcblk0p55/size', True).decode().splitlines()
     assert geometry == ['/dev/block/mmcblk0p55', '1672208', '131072'], geometry
     raw = command('logdump-tail', 'dd if=/dev/block/mmcblk0p55 bs=1048576 skip=62 count=2 2>/dev/null', True)
@@ -104,7 +128,7 @@ def main():
     payloads = list((dest/'verified-logdump').glob('*.txt'))
     ack_logs = [f.name for f in payloads if b'Linux version 7.3.' in f.read_bytes() or b'A5BOOTCRUMB: ACK' in f.read_bytes()]
     result = {'captured': True, 'time': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(),
-              'identity': identity, 'ACK_logdump_payloads': ack_logs,
+              'identity': identity, 'cache_samples': cache_samples, 'ACK_logdump_payloads': ack_logs,
               'ACK_RAM_fragments': ram_fragments, 'temporary_RAM_reader_loaded': helper_loaded,
               'RAM_fragment_caveat': 'May be stale or partial; existing Recovery does not reserve this RAM. Attribute by build and command line.',
               'return_reason': 'unclassified; requires observation and failure log',

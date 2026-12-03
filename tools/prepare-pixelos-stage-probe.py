@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Build a boot-only A5 stage probe using the matching PixelOS Soong objects."""
+from pathlib import Path
+import argparse, gzip, hashlib, json, os, runpy, shlex, struct, subprocess, tempfile
+ap = argparse.ArgumentParser()
+ap.add_argument('prior', type=Path)
+ap.add_argument('dest', type=Path)
+ap.add_argument('--kernel-out', type=Path)
+ap.add_argument('--cache-trace', action='store_true')
+ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
+a = ap.parse_args()
+prior, dest = a.prior.resolve(), a.dest.resolve()
+tools = Path(__file__).resolve().parent
+android = Path('/root/sheng-pixelos/android')
+os.chdir(android)
+sha = lambda data: hashlib.sha256(data).hexdigest()
+img = 'ack-7.3-PBAM00-probe.raw.img'
+old = (prior / img).read_bytes()
+m = json.loads((prior/'manifest.json').read_text())
+assert sha(old) == m['image_sha256'] == '1d072e96ee7ab2a2b48dac330985a053162d0372fe56b0bca7bbb658dc2e6707'
+ks, ka, rs, ra, ss, sa, tags, page, ver, osbits = struct.unpack_from('<10I', old, 8)
+assert (ka,ra,ss,sa,tags,page,ver)==(0x80008000,0x81000000,0,0,0x80000100,2048,0)
+k = old[page:page+ks]
+assert sha(k) == m['kernel_sha256']
+helper = runpy.run_path(str(tools/'prepare-ack-probe.py'))
+start = ((page + ks + page-1)//page)*page
+rd = old[start:start+rs]
+assert sha(rd)==m['ramdisk_sha256']
+if a.kernel_out:
+    kout = a.kernel_out.resolve()
+    config = (kout/'.config').read_text().splitlines()
+    for setting in ('CONFIG_TMPFS_XATTR=y','CONFIG_EXT4_FS=y','CONFIG_F2FS_FS=y','CONFIG_SECURITY_SELINUX=y','CONFIG_MODVERSIONS=y'):
+        assert setting in config, setting
+    release=(kout/'include/config/kernel.release').read_text().strip()
+    assert release==m['kernel_release']
+    compressed=(kout/'arch/arm64/boot/Image.gz').read_bytes()
+    image=(kout/'arch/arm64/boot/Image').read_bytes()
+    dtb=(kout/'arch/arm64/boot/dts/qcom/sdm450-oppo-a5-lk.dtb').read_bytes()
+    assert sha(dtb)==m['dtb_sha256'] and gzip.decompress(compressed)==image and release.encode() in image
+    m['lk_fdt_clearance_bytes']=helper['check_lk_image'](image)
+    k=compressed+dtb; ks=len(k); start=((page+ks+page-1)//page)*page
+    m['kernel_sha256']=sha(k)
+entries = helper['cpio_read'](gzip.decompress(rd))
+assert [name for name,_,_ in entries].count('init')==1
+assert [name for name,_,_ in entries].count('a5diag')==1
+base = next(Path('out/soong/.intermediates/device/oppo/PBAM00/bootinit/init_first_stage.pbam00').glob('android_ramdisk_arm64*'))
+obj = next(base.glob('obj/**/metadata_exec.o'))
+link = base/'unstripped/init'
+with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
+    tmp = Path(tmp)
+    commands = subprocess.check_output(['prebuilts/build-tools/linux-x86/bin/ninja','-f','out/combined-custom_PBAM00.ninja','-t','commands','-s',str(obj),str(link)],text=True).splitlines()
+    assert len(commands)==2
+    new_obj = str(tmp/'metadata_exec.o')
+    cc = shlex.split(commands[0]); assert cc[0]=='PWD=/proc/self/cwd' and cc[-1]=='device/oppo/PBAM00/bootinit/metadata_exec.cpp'
+    cc[-1] = str(tools.parent/'src/bootinit/metadata_exec.cpp')
+    cc[cc.index('-o')+1] = new_obj; cc[cc.index('-MF')+1]=new_obj+'.d'
+    subprocess.run(cc[1:],check=True)
+    ld = shlex.split(commands[1]); rsp = Path(str(link)+'.rsp').read_text()
+    assert rsp.split().count(str(obj))==1
+    (tmp/'link.rsp').write_text(rsp.replace(str(obj),new_obj))
+    ld[ld.index('@'+str(link)+'.rsp')]='@'+str(tmp/'link.rsp'); ld[ld.index('-o')+1]=str(tmp/'init')
+    subprocess.run(ld,check=True)
+    subprocess.run([str(Path(ld[0]).parent/'llvm-strip'),'--strip-all',str(tmp/'init')],check=True)
+    new_init=(tmp/'init').read_bytes()
+    repl=[(name,fields,new_init if name=='init' else data) for name,fields,data in entries if name!='a5diag']
+    packed = gzip.compress(helper['cpio_write'](repl),mtime=0)
+    assert [(n,b) for n,_,b in helper['cpio_read'](gzip.decompress(packed))]==[(n,b) for n,_,b in repl]
+    args = m['cmdline'].removeprefix('rdinit=/a5diag ').split()
+    guard = f'a5bootguard={a.bootguard_seconds}'
+    old_guard = f"a5bootguard={m['bootguard_seconds']}"
+    assert [arg for arg in args if arg.startswith('a5bootguard=')] == [old_guard]
+    args[args.index(old_guard)] = guard
+    cmd = ' '.join(args)
+    if a.cache_trace:
+        assert a.kernel_out and b'A5CACHE1 ' in image
+        cmd+=' a5cachetrace=1'
+    assert len(cmd.encode('ascii')) < 512 and guard in cmd.split() and not any(t.startswith('rdinit=') for t in cmd.split())
+    (tmp/'kernel').write_bytes(k); (tmp/'rd').write_bytes(packed)
+    version='.'.join(str((osbits>>shift)&127) for shift in (25,18,11))
+    patch=f'{2000+((osbits>>4)&127):04d}-{osbits&15:02d}'
+    subprocess.run(['python3','system/tools/mkbootimg/mkbootimg.py','--header_version','0','--base','0x80000000','--kernel_offset','0x8000','--ramdisk_offset','0x1000000','--second_offset','0','--tags_offset','0x100','--pagesize',str(page),'--kernel',str(tmp/'kernel'),'--ramdisk',str(tmp/'rd'),'--cmdline',cmd,'--os_version',version,'--os_patch_level',patch,'--output',str(tmp/img)],check=True)
+    boot=(tmp/img).read_bytes()
+    assert boot[page:page+ks]==k and boot[start:start+len(packed)]==packed and boot[64:576].split(b'\0')[0].decode()==cmd and len(boot)<=len(old)
+    raw=boot.ljust(len(old),b'\0'); dest.mkdir(exist_ok=False)
+    (dest/img).write_bytes(raw); (dest/'ramdisk.gz').write_bytes(packed)
+    m.pop('early_logger_sha256'); m.update(image_sha256=sha(raw),prior_probe_sha256=sha(old),ramdisk_sha256=sha(packed),system_init_sha256=sha(new_init),changed_ramdisk_entries=['fstab.qcom','init'],added_ramdisk_entries=[],bootguard_seconds=a.bootguard_seconds,cmdline=cmd,purpose='PixelOS direct boot, ACK vendor paths and post-mount cache tracing')
+    (dest/'manifest.json').write_text(json.dumps(m,indent=2)+'\n'); print(m['image_sha256'])
