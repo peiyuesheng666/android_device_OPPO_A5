@@ -82,7 +82,9 @@ include $(DEVICE_PATH)/recovery/BoardConfigRecovery.mk
 DEVICE_MANIFEST_FILE := vendor/oppo/PBAM00/hardware-manifest.xml
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/vintf/audio-manifest.xml
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/interfaces/radio/ims-radio-manifest.xml
+ifneq ($(PBAM00_ACK_GRAPHICS),true)
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/src/graphics4/manifest.xml
+endif
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(DEVICE_PATH)/configs/vintf/framework-compatibility-matrix.xml
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 # C17 uses hal_imsrtp as a platform attribute. Keep the A5 vendor process

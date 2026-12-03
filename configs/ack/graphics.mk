@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Explicit ACK selection; the verified downstream product remains the default.
+ifeq ($(PBAM00_ACK_GRAPHICS),true)
+PRODUCT_PACKAGES := $(filter-out pbam00_display_% pbam00_graphics_composer23 pbam00_graphics_mapper4 pbam00_graphics_allocator4 pbam00_libGLES_abi_guard,$(PRODUCT_PACKAGES))
+PRODUCT_PACKAGES += \
+    android.hardware.composer.hwc3-service.drm \
+    android.hardware.graphics.allocator@4.0-service.minigbm_msm \
+    android.hardware.graphics.mapper@4.0-impl.minigbm_msm \
+    gralloc.minigbm_msm
+PRODUCT_COPY_FILES := $(filter-out $(LOCAL_PATH)/rootdir/init.pbam00.display.rc:%,$(PRODUCT_COPY_FILES))
+PRODUCT_VENDOR_PROPERTIES := $(filter-out ro.hardware.egl=% ro.hardware.gralloc=% ro.hardware.hwcomposer=%,$(PRODUCT_VENDOR_PROPERTIES))
+PRODUCT_VENDOR_PROPERTIES += ro.hardware.gralloc=minigbm_msm ro.hardware.hwcomposer=drm
+# CPU rendering is an explicit startup diagnostic, never a GPU acceptance claim.
+ifeq ($(PBAM00_ACK_SOFTWARE_RENDERER),true)
+PRODUCT_PACKAGES += vulkan.pastel libEGL_angle libGLESv2_angle
+PRODUCT_VENDOR_PROPERTIES += ro.hardware.egl=angle ro.hardware.vulkan=pastel
+PRODUCT_SYSTEM_PROPERTIES += debug.renderengine.backend=skiavkthreaded
+endif
+endif

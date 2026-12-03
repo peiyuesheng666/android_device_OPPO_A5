@@ -188,3 +188,6 @@ PRODUCT_PACKAGES := $(filter-out \
 
 # A5 boot-only persistent metadata setup before platform SELinux setup.
 PRODUCT_PACKAGES += init_first_stage
+
+# Optional native ACK DRM stack, selected after all downstream package rules.
+$(call inherit-product, $(LOCAL_PATH)/configs/ack/graphics.mk)
