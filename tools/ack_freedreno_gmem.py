@@ -12,6 +12,35 @@ def patched_source(text):
         ('rsc->stencil->layout.cpp * pfb->samples', 'util_format_get_blocksize(rsc->stencil->layout.format) * pfb->samples')):
         assert text.count(old) == 1, 'Review changed upstream GMEM sample accounting'
         text = text.replace(old,new)
+    # A506's 136KiB GMEM cannot fit every legal framebuffer even at the
+    # minimum tile (for example RGBA32F + Z24S8, 4x MSAA). More bins cannot
+    # shrink below the hardware tile alignment, so use the existing GPU
+    # sysmem path instead of entering calc_nbins' unbounded search.
+    anchor = 'static struct fd_gmem_stateobj *\nlookup_gmem_state('
+    helper = """static bool
+pbam00_gmem_minimum_fits(struct fd_batch *batch)
+{
+   struct fd_screen *screen = batch->ctx->screen;
+   struct fd_gmem_stateobj minimum = {.screen = screen};
+   fd_screen_lock(screen);
+   struct gmem_key *key = gmem_key_init(batch, false, false);
+   bool fits = layout_gmem(key, MAX2(key->width, 1), MAX2(key->height, 1), &minimum);
+   ralloc_free(key);
+   fd_screen_unlock(screen);
+   return fits;
+}
+
+"""
+    assert text.count(anchor) == 1, 'Review changed upstream GMEM lookup'
+    text = text.replace(anchor, helper + anchor)
+    anchor = '   fd_reset_wfi(batch);\n\n   ctx->stats.batch_total++;'
+    replacement = """   if (!sysmem && ctx->emit_sysmem_prep && is_a5xx(ctx->screen) &&
+       !pbam00_gmem_minimum_fits(batch))
+      sysmem = true;
+
+""" + anchor
+    assert text.count(anchor) == 1, 'Review changed upstream GMEM submission'
+    text = text.replace(anchor, replacement)
     return text
 
 def relink_gmem(mesa, build, out):
@@ -48,6 +77,6 @@ def relink_gmem(mesa, build, out):
     record=dict(source=str(source),source_sha256=sha(original.encode()),
         staged_source_sha256=sha(patched.encode()),script_sha256=sha(Path(__file__).read_bytes()),
         object_sha256=sha(newobj.read_bytes()),shared_sources_modified=False,
-        fix='Depth/stencil storage-format bytes times framebuffer samples exactly once')
+        fix='Depth/stencil samples counted once; GPU sysmem if minimum A5xx tile cannot fit')
     (stage/'manifest.json').write_text(json.dumps(record,indent=2)+'\n')
     return record
