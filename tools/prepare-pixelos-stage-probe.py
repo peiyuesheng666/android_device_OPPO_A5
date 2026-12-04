@@ -447,7 +447,27 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
             continue
         bundle = bundle_arg.resolve()
         graphics_manifest = json.loads((bundle/'manifest.json').read_text())
-        files = graphics_manifest['files']
+        files = list(graphics_manifest['files'])
+        extra_payloads = {}
+        if kind == 'graphics' and m.get('touchscreen_board'):
+            # The formal product installs this through device.mk's permission
+            # wildcard. Boot-only ACK probes use the same checked source.
+            feature_name = 'android.hardware.touchscreen.multitouch.distinct.xml'
+            feature_source = Path(__file__).resolve().parent.parent/'configs/permissions'/feature_name
+            import xml.etree.ElementTree as ET
+            feature_data = feature_source.read_bytes()
+            feature_xml = ET.fromstring(feature_data)
+            feature_names = {e.attrib['name'] for e in feature_xml.findall('feature')}
+            assert feature_xml.tag == 'permissions' and feature_names == {
+                'android.hardware.touchscreen', 'android.hardware.touchscreen.multitouch',
+                'android.hardware.touchscreen.multitouch.distinct'}
+            feature_path = 'vendor/etc/permissions/'+feature_name
+            assert not any(e['path'] == feature_path for e in files)
+            files.append(dict(path=feature_path, bytes=len(feature_data), sha256=sha(feature_data),
+                              mode=0o644, context='u:object_r:vendor_configs_file:s0'))
+            extra_payloads[feature_path] = feature_source
+            m['touchscreen_features'] = sorted(feature_names)
+            m['touchscreen_features_sha256'] = sha(feature_data)
         if kind == 'policy':
             assert graphics_manifest['baseline_vendor_cil_reproduced'] and graphics_manifest['neverallow_checks_enabled']
             assert all(e['path'].startswith('vendor/etc/selinux/') for e in files)
@@ -467,7 +487,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
             path = entry['path']
             assert path.startswith('vendor/') and '..' not in path.split('/') and path not in seen
             seen.add(path)
-            source = bundle/'root'/path
+            source = extra_payloads.get(path, bundle/'root'/path)
             assert not source.is_symlink() and source.is_file()
             data = source.read_bytes()
             assert len(data) == entry['bytes'] and sha(data) == entry['sha256']
