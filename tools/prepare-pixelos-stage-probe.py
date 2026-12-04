@@ -25,6 +25,7 @@ ap.add_argument('--unlimited-kmsg', action='store_true',
 ap.add_argument('--boot-cpus', type=int, choices=(4, 8), default=8, help='Diagnostic CPU limit for the uninitialized PBAM00 second cluster')
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
 ap.add_argument('--adreno', action='store_true', help='Validate exact A5 Adreno506 enablement and signed ZAP firmware name')
+ap.add_argument('--modem', action='store_true', help='Validate the exact PBAM00 MSS/QRTR board-node additions')
 ap.add_argument('--wcnss', action='store_true', help='Validate the exact PBAM00 WCN3660B board-node additions')
 ap.add_argument('--cpu-boot-clock', action='store_true', help='Validate the bounded PBAM00 second-cluster auxiliary clock handoff')
 ap.add_argument('--cpu-clock-snapshot', action='store_true', help='Validate the exact A5 read-only clock snapshot DT node')
@@ -40,6 +41,8 @@ if a.cpu_clock_snapshot and not a.qsee_shm:
     ap.error('--cpu-clock-snapshot requires --qsee-shm')
 if a.adreno and not a.qsee_shm:
     ap.error('--adreno requires --qsee-shm and its strict board DT check')
+if a.modem and not a.wcnss:
+    ap.error('--modem requires --wcnss and the existing strict board DT check')
 if a.wcnss and not a.qsee_shm:
     ap.error('--wcnss requires --qsee-shm and its strict board DT check')
 if a.qsee_shm and not a.kernel_out:
@@ -207,6 +210,26 @@ if a.kernel_out:
                     assert value(iris, prop) == expected, prop
                 remove(iris, 'compatible', 'vddxo-supply', 'vddrfa-supply', 'vddpa-supply', 'vdddig-supply')
                 m['wcnss_board'] = 'WCN3660B, upstream PIL/SMD; measured A5 supplies and 7MiB firmware region'
+            if a.modem:
+                for option in ('CONFIG_QCOM_Q6V5_MSS=y', 'CONFIG_QRTR=y',
+                               'CONFIG_QRTR_SMD=y', 'CONFIG_QCOM_SYSMON=y'):
+                    assert option in config, option
+                modem = '/soc@0/remoteproc@4080000'
+                assert get('-t', 's', str(path), modem, 'compatible') == 'qcom,msm8953-mss-pil'
+                assert get('-t', 's', str(path), modem, 'status') == 'okay'
+                assert get('-t', 's', str(path), modem, 'firmware-name').split() == ['mba.mbn', 'modem.mdt']
+                assert value(modem, 'reg') == [0x4080000, 0x100, 0x4020000, 0x40]
+                assert value(modem, 'pll-supply') == l7
+                assert value('/reserved-memory/mpss@86c00000', 'reg') == [0, 0x86c00000, 0, 0x6a00000]
+                assert value('/reserved-memory/mba@92000000', 'reg') == [0, 0x92000000, 0, 0x100000]
+                assert value(modem + '/mba', 'memory-region') == value('/reserved-memory/mba@92000000', 'phandle')
+                assert value(modem + '/mpss', 'memory-region') == value('/reserved-memory/mpss@86c00000', 'phandle')
+                remove(modem, 'pll-supply', 'firmware-name')
+                subprocess.run(['fdtput', '-t', 's', str(path), modem, 'status', 'disabled'], check=True)
+                m['modem_board'] = {'driver': 'qcom,msm8953-mss-pil', 'firmware': ['mba.mbn', 'modem.mdt'],
+                    'transport': 'QRTR over real SMD', 'early_auto_boot': False,
+                    'mpss_reservation': [0x86c00000, 0x6a00000], 'mba_reservation': [0x92000000, 0x100000],
+                    'firmware_loader': 'existing ueventd /firmware/image after mount; no global path override'}
             if a.adreno:
                 for option in ('CONFIG_DRM_MSM=y', 'CONFIG_QCOM_IOMMU=y', 'CONFIG_QCOM_SCM=y'):
                     assert option in config, option
