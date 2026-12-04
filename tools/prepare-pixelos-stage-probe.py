@@ -14,6 +14,7 @@ ap.add_argument('--policy-bundle', type=Path, help='Hash-indexed enforcing polic
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
 ap.add_argument('--archived-cache', type=Path, help='Verified host tar archive; reclaim matching old 8MiB cache traces at first stage')
+ap.add_argument('--archived-cache-resources', type=Path, help='Host-verified cache resource TAR; reclaim exact obsolete Lavapipe ELF only')
 ap.add_argument('--archived-bootlog', type=Path, help='Verified decode-bootlog archive directory; issue one exact old-bank ACK in first stage')
 ap.add_argument('--unlimited-kmsg', action='store_true',
                 help='Keep userspace shutdown/fatal diagnostics in kmsg for this ACK probe')
@@ -171,6 +172,24 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         cc[-1:-1] = ['-include', str(definition)]
         m['archived_bootlog_sha256'] = sha(raw)
         m['archived_bootlog_ack_token'] = token
+
+    if a.archived_cache_resources:
+        import re
+        archive = a.archived_cache_resources.resolve()
+        plan = []
+        with tarfile.open(archive) as saved:
+            for member in saved:
+                if not member.isfile():
+                    continue
+                assert re.fullmatch(r'a5-ack-graphics-[a-f0-9]{64}/upper/lib64/hw/vulkan\.lvp\.so', member.name)
+                assert 0 < member.size <= 128*1024*1024
+                plan.append(sha(saved.extractfile(member).read())+' '+str(member.size)+' '+member.name)
+        assert 1 <= len(plan) <= 4 and len(set(plan)) == len(plan)
+        definition = tmp/'ack-archived-resources.hpp'
+        definition.write_text('#define PBAM00_ACK_ARCHIVED_CACHE_RESOURCES '+json.dumps('\n'.join(plan)+'\n')+'\n')
+        cc[-1:-1] = ['-include', str(definition)]
+        m['archived_cache_resources_sha256'] = sha(archive.read_bytes())
+        m['archived_cache_resources_plan'] = plan
 
     init_object = None
     if a.init_policy_log:
