@@ -295,10 +295,10 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
             for member in saved:
                 if not member.isfile():
                     continue
-                assert re.fullmatch(r'a5-ack-graphics-[a-f0-9]{64}/upper/lib64/hw/vulkan\.lvp\.so', member.name)
+                assert re.fullmatch(r'a5-ack-graphics-[a-f0-9]{64}/upper/lib64/hw/vulkan\.lvp\.so|a5-ack-policy-[a-f0-9]{64}/upper/etc/selinux/(?:vendor_sepolicy\.cil|precompiled_sepolicy(?:\.(?:plat|system_ext|product)_sepolicy_and_mapping\.sha256)?)', member.name)
                 assert 0 < member.size <= 128*1024*1024
                 plan.append(sha(saved.extractfile(member).read())+' '+str(member.size)+' '+member.name)
-        assert 1 <= len(plan) <= 4 and len(set(plan)) == len(plan)
+        assert 1 <= len(plan) <= 32 and len(set(plan)) == len(plan)
         definition = tmp/'ack-archived-resources.hpp'
         definition.write_text('#define PBAM00_ACK_ARCHIVED_CACHE_RESOURCES '+json.dumps('\n'.join(plan)+'\n')+'\n')
         cc[-1:-1] = ['-include', str(definition)]
@@ -450,6 +450,11 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         cc[-1:-1] = ['-DPBAM00_ACK_'+kind.upper()+'_BUNDLE=1', '-DPBAM00_ACK_'+kind.upper()+'_BUNDLE_SHA256='+json.dumps(sha(blob))]
         m[kind+'_bundle_manifest_sha256'] = sha((bundle/'manifest.json').read_bytes())
         m[kind+'_bundle_sha256'] = sha(blob)
+        if a.archived_cache_resources:
+            # Never reclaim a file used by either resource selected for this boot.
+            current_resource = 'a5-ack-'+kind+'-'+sha(blob)+'/'
+            assert not any(item.split(' ', 2)[2].startswith(current_resource)
+                           for item in m['archived_cache_resources_plan'])
         m[kind+'_files'] = files
     cc[cc.index('-o')+1] = new_obj; cc[cc.index('-MF')+1]=new_obj+'.d'
     subprocess.run(cc[1:],check=True)

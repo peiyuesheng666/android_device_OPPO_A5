@@ -8,7 +8,7 @@ namespace {
                                   const std::string& digest, off_t bytes) {
     if (digest.size() != SHA256_DIGEST_LENGTH * 2 ||
         digest.find_first_not_of("0123456789abcdef") != std::string::npos ||
-        path.empty() || path.find_first_not_of("0123456789abcdefghijklmnopqrstuvwxyz-./") != std::string::npos ||
+        path.empty() || path.find_first_not_of("0123456789abcdefghijklmnopqrstuvwxyz-._/") != std::string::npos ||
         path.find("..") != std::string::npos || path.front() == '/' || bytes <= 0)
         return "archived cache plan invalid\n";
     struct stat parent{};
@@ -69,15 +69,23 @@ std::string ReclaimArchivedAckTraces(int cache) {
     std::string resource_digest, resource_path;
     off_t resource_bytes;
     unsigned resource_count = 0;
-    const std::string prefix = "a5-ack-graphics-";
-    const std::string suffix = "/upper/lib64/hw/vulkan.lvp.so";
-    const size_t hash_end = prefix.size() + 64;
     while (resources >> resource_digest >> resource_bytes >> resource_path) {
-        if (++resource_count > 4 || resource_path.size() != hash_end + suffix.size() ||
+        const bool policy = resource_path.compare(0, 14, "a5-ack-policy-") == 0;
+        const std::string prefix = policy ? "a5-ack-policy-" : "a5-ack-graphics-";
+        const size_t hash_end = prefix.size() + 64;
+        const std::string suffix = resource_path.size() >= hash_end ? resource_path.substr(hash_end) : "";
+        const bool allowed_suffix = policy ?
+            (suffix == "/upper/etc/selinux/vendor_sepolicy.cil" ||
+             suffix == "/upper/etc/selinux/precompiled_sepolicy" ||
+             suffix == "/upper/etc/selinux/precompiled_sepolicy.plat_sepolicy_and_mapping.sha256" ||
+             suffix == "/upper/etc/selinux/precompiled_sepolicy.system_ext_sepolicy_and_mapping.sha256" ||
+             suffix == "/upper/etc/selinux/precompiled_sepolicy.product_sepolicy_and_mapping.sha256") :
+            suffix == "/upper/lib64/hw/vulkan.lvp.so";
+        if (++resource_count > 32 || resource_path.size() < hash_end ||
             resource_path.compare(0, prefix.size(), prefix) ||
             resource_path.substr(prefix.size(), 64).find_first_not_of("0123456789abcdef") != std::string::npos ||
-            resource_path.substr(hash_end) != suffix || resource_bytes <= 0 || resource_bytes > 128*1024*1024) {
-            report += "archived graphics resource plan invalid\n"; break;
+            !allowed_suffix || resource_bytes <= 0 || resource_bytes > 128*1024*1024) {
+            report += "archived graphics/policy resource plan invalid\n"; break;
         }
         report += ReclaimArchivedAckFile(cache, resource_path, resource_digest, resource_bytes);
     }
