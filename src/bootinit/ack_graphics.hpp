@@ -143,7 +143,7 @@ bool MountAckGraphics(std::string& report) {
     std::string mounts;
     unsigned long flags = 0;
     bool found = false;
-    if (!android::base::ReadFileToString("/proc/mounts", &mounts)) return false;
+    if (!android::base::ReadFileToString("/proc/mounts", &mounts, true)) return false;
     for (const auto& line : android::base::Split(mounts, "\n")) {
         const auto bits = android::base::Split(line, " ");
         if (bits.size() < 4 || bits[1] != "/vendor") continue;
