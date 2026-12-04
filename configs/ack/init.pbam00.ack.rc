@@ -19,3 +19,9 @@ on early-init && property:ro.hardware.gralloc=minigbm_msm
 on init && property:ro.hardware.gralloc=minigbm_msm
     exec -- /system/bin/chcon u:object_r:pbam00_dri_dir:s0 /dev/dri
     exec -- /system/bin/chcon u:object_r:gpu_device:s0 /dev/dri/renderD128
+
+# The installed Light AIDL service discovers panel0-backlight and reads its
+# max_brightness. Grant its system UID access before HAL startup.
+on post-fs-data
+    chown system system /sys/class/backlight/panel0-backlight/brightness
+    chmod 0660 /sys/class/backlight/panel0-backlight/brightness
