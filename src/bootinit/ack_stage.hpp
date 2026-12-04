@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <string>
 #include "ack_cache_trace.hpp"
+#include "ack_cpu_probe.hpp"
 #include "ack_archive_trace.hpp"
 #include "ack_graphics.hpp"
 
@@ -188,6 +189,7 @@ void PrepareAckStage() {
     report += remounter_ready ? "A5 overlay remounter VFS flag adapter staged\n" : "A5 overlay remounter staging failed\n";
 #endif
     report += AcknowledgeArchivedBootlog();
+    report += AckCpuProbe();
     if (!PrepareAckGraphics(report)) {
         report += "native ACK graphics overlay failed: " + std::string(strerror(errno)) + "\n";
     }
