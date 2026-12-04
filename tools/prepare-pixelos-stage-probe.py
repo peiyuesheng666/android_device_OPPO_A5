@@ -21,6 +21,7 @@ ap.add_argument('--unlimited-kmsg', action='store_true',
                 help='Keep userspace shutdown/fatal diagnostics in kmsg for this ACK probe')
 ap.add_argument('--boot-cpus', type=int, choices=(4, 8), default=8, help='Diagnostic CPU limit for the uninitialized PBAM00 second cluster')
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
+ap.add_argument('--wcnss', action='store_true', help='Validate the exact PBAM00 WCN3660B board-node additions')
 ap.add_argument('--cpu-boot-clock', action='store_true', help='Validate the bounded PBAM00 second-cluster auxiliary clock handoff')
 ap.add_argument('--cpu-clock-snapshot', action='store_true', help='Validate the exact A5 read-only clock snapshot DT node')
 ap.add_argument('--qsee-shm', action='store_true', help='Check the PBAM00 QSEE shared-memory DT addition')
@@ -33,6 +34,8 @@ if a.cpu_boot_clock and (not a.cpu_clock_snapshot or a.boot_cpus != 8):
     ap.error('--cpu-boot-clock requires --cpu-clock-snapshot and eight CPUs')
 if a.cpu_clock_snapshot and not a.qsee_shm:
     ap.error('--cpu-clock-snapshot requires --qsee-shm')
+if a.wcnss and not a.qsee_shm:
+    ap.error('--wcnss requires --qsee-shm and its strict board DT check')
 if a.qsee_shm and not a.kernel_out:
     ap.error('--qsee-shm requires --kernel-out')
 prior, dest = a.prior.resolve(), a.dest.resolve()
@@ -118,6 +121,46 @@ if a.kernel_out:
                 assert [int(v,16) for v in get('-t','x',str(path),clock,'clocks').split()] == [gcc_phandle,176]
                 subprocess.run(['fdtput','-r',str(path),clock],check=True)
                 m['cpu_boot_clock_handoff'] = 'c1 GPLL0/2, 400MHz; no PLL or voltage programming'
+            if a.wcnss:
+                for option in ('CONFIG_QCOM_WCNSS_PIL=y', 'CONFIG_QCOM_WCNSS_CTRL=y',
+                               'CONFIG_CFG80211=y', 'CONFIG_MAC80211=y', 'CONFIG_WCN36XX=y',
+                               'CONFIG_BT=y', 'CONFIG_BT_QCOMSMD=y'):
+                    assert option in config, option
+                # Validate only the measured A5 additions, then recover the exact
+                # earlier tree for the existing canonical-hash gate below.
+                rpm = '/remoteproc/smd-edge/rpm-requests/regulators'
+                radio = '/soc@0/remoteproc@a204000'
+                iris = radio + '/iris'
+                def value(node, prop):
+                    return [int(v, 16) for v in get('-t', 'x', str(path), node, prop).split()]
+                def remove(node, *props):
+                    subprocess.run(['fdtput', '-d', str(path), node, *props], check=True)
+                l5 = value(rpm + '/l5', 'phandle')
+                l7 = value(rpm + '/l7', 'phandle')
+                vph = value('/regulator-vph-pwr', 'phandle')
+                assert value(rpm, 'vdd_l9_l10_l17_l18_l22-supply') == vph
+                for name, ident, low, high in (('l9', 0x50001, 3000000, 3300000),
+                                              ('l19', 0x50002, 1200000, 1350000)):
+                    node = rpm + '/' + name
+                    assert set(get('-p', str(path), node).split()) == {
+                        'phandle', 'regulator-min-microvolt', 'regulator-max-microvolt'}
+                    assert not get('-l', str(path), node)
+                    for prop, expected in (('phandle', ident), ('regulator-min-microvolt', low),
+                                           ('regulator-max-microvolt', high)):
+                        assert value(node, prop) == [expected], (node, prop)
+                    subprocess.run(['fdtput', '-r', str(path), node], check=True)
+                remove(rpm, 'vdd_l9_l10_l17_l18_l22-supply')
+                assert get('-t', 's', str(path), radio, 'status') == 'okay'
+                assert get('-t', 's', str(path), radio, 'firmware-name') == 'wcnss.mdt'
+                assert value(radio, 'vddpx-supply') == l5
+                remove(radio, 'vddpx-supply', 'firmware-name')
+                subprocess.run(['fdtput', '-t', 's', str(path), radio, 'status', 'disabled'], check=True)
+                assert get('-t', 's', str(path), iris, 'compatible') == 'qcom,wcn3660b'
+                for prop, expected in (('vddxo-supply', l7), ('vddrfa-supply', [0x50002]),
+                                       ('vddpa-supply', [0x50001]), ('vdddig-supply', l5)):
+                    assert value(iris, prop) == expected, prop
+                remove(iris, 'compatible', 'vddxo-supply', 'vddrfa-supply', 'vddpa-supply', 'vdddig-supply')
+                m['wcnss_board'] = 'WCN3660B, upstream PIL/SMD; measured A5 supplies and 7MiB firmware region'
             canonical = ['dtc', '-qqq', '-s', '-I', 'dtb', '-O', 'dtb']
             # Hash of the sorted LK tree from the previously verified display probe,
             # before adding the dedicated QSEE shared-memory pool.
