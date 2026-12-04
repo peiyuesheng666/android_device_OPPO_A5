@@ -69,12 +69,14 @@ std::string ReclaimArchivedAckTraces(int cache) {
     std::string resource_digest, resource_path;
     off_t resource_bytes;
     unsigned resource_count = 0;
+    const std::string prefix = "a5-ack-graphics-";
     const std::string suffix = "/upper/lib64/hw/vulkan.lvp.so";
+    const size_t hash_end = prefix.size() + 64;
     while (resources >> resource_digest >> resource_bytes >> resource_path) {
-        if (++resource_count > 4 || resource_path.size() != 79 + suffix.size() ||
-            resource_path.compare(0, 15, "a5-ack-graphics-") ||
-            resource_path.substr(15, 64).find_first_not_of("0123456789abcdef") != std::string::npos ||
-            resource_path.substr(79) != suffix || resource_bytes <= 0 || resource_bytes > 128*1024*1024) {
+        if (++resource_count > 4 || resource_path.size() != hash_end + suffix.size() ||
+            resource_path.compare(0, prefix.size(), prefix) ||
+            resource_path.substr(prefix.size(), 64).find_first_not_of("0123456789abcdef") != std::string::npos ||
+            resource_path.substr(hash_end) != suffix || resource_bytes <= 0 || resource_bytes > 128*1024*1024) {
             report += "archived graphics resource plan invalid\n"; break;
         }
         report += ReclaimArchivedAckFile(cache, resource_path, resource_digest, resource_bytes);
