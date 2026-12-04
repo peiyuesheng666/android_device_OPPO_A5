@@ -13,6 +13,8 @@ ap.add_argument('--init-execveat', action='store_true', help='Use the kernel fd-
 ap.add_argument('--graphics-bundle', type=Path, help='Hash-indexed output of build-ack-graphics.py; embedded in the boot init')
 ap.add_argument('--policy-bundle', type=Path, help='Hash-indexed enforcing policy from build-ack-policy.py; separate cache layer')
 ap.add_argument('--drm-atomic-debug', action='store_true', help='Enable driver/KMS/atomic rejection logs for the A5 display probe')
+ap.add_argument('--no-fbdev-console', action='store_true',
+                help='Avoid the early blank fbdev modeset; retain Android DRM/KMS display')
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
 ap.add_argument('--archived-cache', type=Path, help='Verified host tar archive; reclaim matching old 8MiB cache traces at first stage')
@@ -483,7 +485,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         cmd+=' a5cachetrace=1'
     if a.unlimited_kmsg:
         cmd += ' printk.devkmsg=on'
-    if a.boot_cpus == 4 or a.drm_atomic_debug:
+    if a.boot_cpus == 4 or a.drm_atomic_debug or a.no_fbdev_console:
         # Preserve the 512-byte LK bootargs limit: ramoops ECC defaults to zero.
         args = cmd.split()
         assert args.count('ramoops.ecc=0') == 1
@@ -495,6 +497,9 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
     if a.drm_atomic_debug:
         cmd += ' drm.debug=0x16'
         m['drm_debug_mask'] = '0x16'
+    if a.no_fbdev_console:
+        cmd += ' drm_kms_helper.fbdev_emulation=0'
+        m['fbdev_emulation'] = False
     assert len(cmd.encode('ascii')) < 512 and guard in cmd.split() and not any(t.startswith('rdinit=') for t in cmd.split())
     (tmp/'kernel').write_bytes(k); (tmp/'rd').write_bytes(packed)
     version='.'.join(str((osbits>>shift)&127) for shift in (25,18,11))

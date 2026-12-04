@@ -6,8 +6,18 @@ KEYS = ('source_boot_sha256', 'source_ramdisk_sha256',
         'ack_early_adb_rc_sha256', 'diagnostic_remounter_exec',
         'diagnostic_system_init_sha256', 'diagnostic_maxcpus')
 def verify(current, reference, cmdline, early_rc):
-    assert cmdline == reference['cmdline'], 'startup reference cmdline differs'
     changes = []
+    expected = reference['cmdline']
+    if current.get('fbdev_emulation') is False and reference.get('fbdev_emulation') is not False:
+        # LK accepts less than 512 bytes. ECC=0 is the ramoops default;
+        # drop only that explicit default to fit the actual fbdev parameter.
+        parts = expected.split()
+        assert parts.count('ramoops.ecc=0') == 1
+        assert not any(p.startswith('drm_kms_helper.fbdev_emulation=') for p in parts)
+        parts.remove('ramoops.ecc=0')
+        expected = ' '.join(parts) + ' drm_kms_helper.fbdev_emulation=0'
+        changes.append('disable early blank fbdev modeset; retain DRM/KMS')
+    assert cmdline == expected, 'startup reference cmdline differs'
     for key in KEYS:
         if current.get(key) == reference.get(key): continue
         # The hardware renderer needs the same previously verified linear
