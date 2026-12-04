@@ -12,6 +12,7 @@ $(pbam00_freedreno_stamp): PRIVATE_ARM64 := $(PBAM00_ACK_FREEDRENO_ARM64)
 $(pbam00_freedreno_stamp): PRIVATE_ARM := $(PBAM00_ACK_FREEDRENO_ARM)
 $(pbam00_freedreno_stamp): PRIVATE_VERIFIER := $(LOCAL_PATH)/tools/verify-ack-freedreno.py
 $(pbam00_freedreno_stamp): $(LOCAL_PATH)/tools/verify-ack-freedreno.py $(LOCAL_PATH)/tools/ack_freedreno.py \
+    $(LOCAL_PATH)/tools/ack_freedreno_gmem.py $(LOCAL_PATH)/tools/build-ack-freedreno.py \
     $(PBAM00_ACK_FREEDRENO_ARM64)/build-manifest.json $(PBAM00_ACK_FREEDRENO_ARM)/build-manifest.json \
     $(foreach d,$(PBAM00_ACK_FREEDRENO_ARM64) $(PBAM00_ACK_FREEDRENO_ARM),$(foreach f,libEGL_mesa libGLESv1_CM_mesa libGLESv2_mesa libgallium_dri,$(d)/runtime/$(f).so))
 	python3 $(PRIVATE_VERIFIER) --arm64 $(PRIVATE_ARM64) --arm $(PRIVATE_ARM) --stamp $@
