@@ -80,6 +80,10 @@ def add(src, rel, bits, context='u:object_r:vendor_file:s0'):
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, target)
     if target.read_bytes().startswith(b'\x7fELF'):
+        if rel == 'lib64/hw/vulkan.lvp.so':
+            symbols = dest/'symbols/vendor'/rel
+            symbols.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, symbols)
         subprocess.run([strip, '--strip-all', target], check=True)
         pending.append((target, bits))
     executable = rel.startswith('bin/')
