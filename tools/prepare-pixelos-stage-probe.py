@@ -121,6 +121,12 @@ if a.kernel_out:
                 assert snapshot_regs in (original_regs, dvfs_regs), 'unexpected clock/DVFS snapshot resource'
                 if snapshot_regs == dvfs_regs:
                     m['read_only_cpu_dvfs_snapshot'] = 'CPR voltage/speed fields, SAW and MEM_ACC; no writes'
+                    apc = '/soc@0/spmi@200f000/pmic@1/apc-pmic-snapshot@2000'
+                    assert set(get('-p',str(path),apc).split()) == {'compatible','reg'}
+                    assert get('-t','s',str(path),apc,'compatible') == 'oppo,pbam00-apc-pmic-snapshot'
+                    assert get('-t','x',str(path),apc,'reg') == '2000'
+                    subprocess.run(['fdtput','-r',str(path),apc],check=True)
+                    m['read_only_apc_pmic_snapshot'] = 'PM8953 USID1 S5/S6 type and programmed setpoint; no writes'
                 subprocess.run(['fdtput','-r',str(path),clock],check=True)
                 m['read_only_cpu_clock_snapshot'] = True
             if a.cpu_boot_clock:

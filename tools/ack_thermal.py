@@ -11,6 +11,7 @@ def validate_thermal(dtb, config):
         return subprocess.check_output(['fdtget','-t',kind,str(dtb),node,prop],text=True).strip()
     def cells(node, prop):
         return [int(v,16) for v in get(node,prop).split()]
+    assert subprocess.check_output(['fdtget','-l',str(dtb),'/'],text=True).split()[0] == 'thermal-zones', 'disabled firmware thermal table would shadow active zones'
     sensor='/soc@0/thermal-sensor@4a9000'
     assert get(sensor,'compatible','s') == 'qcom,msm8953-tsens qcom,tsens-v2'
     assert cells(sensor,'reg') == [0x4a9000,0x1000,0x4a8000,0x1000]
