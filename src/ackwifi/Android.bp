@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: Apache-2.0
+cc_library_shared {
+    name: "libpbam00_wcn36xx_loader",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["driver_loader.c"],
+    shared_libs: ["libdl", "liblog"],
+    stl: "none",
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
