@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+android_app {
+    name: "PBAM00TouchProbe",
+    manifest: "AndroidManifest.xml",
+    srcs: ["src/**/*.java"],
+    sdk_version: "current",
+    min_sdk_version: "29",
+    dex_preopt: { enabled: false },
+}
