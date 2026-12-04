@@ -20,6 +20,7 @@ ap.add_argument('--unlimited-kmsg', action='store_true',
                 help='Keep userspace shutdown/fatal diagnostics in kmsg for this ACK probe')
 ap.add_argument('--boot-cpus', type=int, choices=(4, 8), default=8, help='Diagnostic CPU limit for the uninitialized PBAM00 second cluster')
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
+ap.add_argument('--cpu-boot-clock', action='store_true', help='Validate the bounded PBAM00 second-cluster auxiliary clock handoff')
 ap.add_argument('--cpu-clock-snapshot', action='store_true', help='Validate the exact A5 read-only clock snapshot DT node')
 ap.add_argument('--qsee-shm', action='store_true', help='Check the PBAM00 QSEE shared-memory DT addition')
 a = ap.parse_args()
@@ -27,6 +28,8 @@ if a.policy_bundle and not a.graphics_bundle:
     ap.error('--policy-bundle requires --graphics-bundle')
 if a.init_execveat and not a.init_policy_log:
     ap.error('--init-execveat requires --init-policy-log')
+if a.cpu_boot_clock and (not a.cpu_clock_snapshot or a.boot_cpus != 8):
+    ap.error('--cpu-boot-clock requires --cpu-clock-snapshot and eight CPUs')
 if a.cpu_clock_snapshot and not a.qsee_shm:
     ap.error('--cpu-clock-snapshot requires --qsee-shm')
 if a.qsee_shm and not a.kernel_out:
@@ -100,6 +103,18 @@ if a.kernel_out:
                     0xb116000,0x1c,0xb111050,8,0xb011050,8,0xb1d1050,8]
                 subprocess.run(['fdtput','-r',str(path),clock],check=True)
                 m['read_only_cpu_clock_snapshot'] = True
+            if a.cpu_boot_clock:
+                clock = '/soc@0/cpu-boot-clock@b011050'
+                assert set(get('-p', str(path), clock).split()) == {'compatible', 'reg', 'clocks', 'clock-names'}
+                assert not get('-l', str(path), clock)
+                assert get('-t','s',str(path),clock,'compatible') == 'oppo,pbam00-cpu-boot-clock'
+                assert get('-t','s',str(path),clock,'clock-names') == 'aux'
+                assert [int(v,16) for v in get('-t','x',str(path),clock,'reg').split()] == [0xb011050,12,0xb111050,12]
+                gcc_phandle = int(get('-t','x',str(path),'/soc@0/clock-controller@1800000','phandle'),16)
+                # GPLL0 is clock index176 in the actual msm8953 clock binding.
+                assert [int(v,16) for v in get('-t','x',str(path),clock,'clocks').split()] == [gcc_phandle,176]
+                subprocess.run(['fdtput','-r',str(path),clock],check=True)
+                m['cpu_boot_clock_handoff'] = 'c1 GPLL0/2, 400MHz; no PLL or voltage programming'
             canonical = ['dtc', '-qqq', '-s', '-I', 'dtb', '-O', 'dtb']
             # Hash of the sorted LK tree from the previously verified display probe,
             # before adding the dedicated QSEE shared-memory pool.
