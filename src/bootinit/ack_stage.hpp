@@ -170,7 +170,7 @@ void PrepareAckStage() {
         // Bound synchronous log traffic while retaining shutdown requests and HAL failures.
         // Short dumps exit normally, flushing logcat's FILE buffer before a warm reset.
         trace += "\nservice pbam00-trace-services /system/bin/logcat -d -t 1200 -b main -b system -v monotonic -f /dev/pbam00-service-logs/services.txt -r 256 -n 2 "
-                 "-e QSEE|qsee|Key[Mm]aster|keymaster|[Kk]eystore|RPMB|[Ss]hutdown|powerctl|[Rr]eboot|[Ff]atal|FATAL|[Cc]ritical|[Aa]bort|CANNOT.LINK|SurfaceFlinger|surfaceflinger|composer|gralloc|[Aa]lloc|[Gg][Bb][Mm]|cros|HidlServiceManagement|SDM|BpfLoader|libbpf|security.maintenance *:V\n"
+                 "-e QSEE|qsee|Key[Mm]aster|keymaster|[Kk]eystore|RPMB|[Ss]hutdown|powerctl|[Rr]eboot|[Ff]atal|FATAL|[Cc]ritical|[Aa]bort|CANNOT.LINK|SurfaceFlinger|surfaceflinger|composer|gralloc|[Aa]lloc|[Gg][Bb][Mm]|cros|HidlServiceManagement|Zygote|SystemServer|ActivityManager|BootAnimation|RenderEngine|Vulkan|Watchdog|SDM|BpfLoader|libbpf|security.maintenance *:V\n"
                  "    class core\n    user logd\n    group log\n    disabled\n    restart_period 4\n"
                  "\nservice pbam00-trace-crash /system/bin/logcat -d -t 400 -b crash -v monotonic -f /dev/pbam00-service-logs/crash.txt -r 128 -n 1 *:V\n"
                  "    class core\n    user logd\n    group log\n    disabled\n    restart_period 4\n"
@@ -214,7 +214,13 @@ void PrepareAckStage() {
           "    dirname /dev/block\n"
           "\n"
           "# PBAM00 A.35 graphics nodes;");
-    apply("/vendor/etc/init/hw/init.pbam00.usb.rc", "setprop sys.usb.controller 7000000.dwc3", "setprop sys.usb.controller 7000000.usb", "");
+    apply("/vendor/etc/init/hw/init.pbam00.usb.rc", "setprop sys.usb.controller 7000000.dwc3", "setprop sys.usb.controller 7000000.usb",
+#ifdef PBAM00_ACK_EARLY_ADB_RC
+          "\n" PBAM00_ACK_EARLY_ADB_RC
+#else
+          ""
+#endif
+    );
     apply("/vendor/etc/init/hw/init.qcom.rc",
           "symlink /dev/block/platform/soc/7824900.sdhci /dev/block/bootdevice",
           "symlink /dev/block/platform/soc@0/7824900.mmc /dev/block/7824900.sdhci\n"

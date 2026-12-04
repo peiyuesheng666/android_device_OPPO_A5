@@ -2,6 +2,7 @@
 # Explicit ACK selection; the verified downstream product remains the default.
 ifeq ($(PBAM00_ACK_GRAPHICS),true)
 PRODUCT_PACKAGES := $(filter-out pbam00_display_% pbam00_graphics_composer23 pbam00_graphics_mapper4 pbam00_graphics_allocator4 pbam00_libGLES_abi_guard,$(PRODUCT_PACKAGES))
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/configs/ack/init.pbam00.ack.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.pbam00.ack.rc
 PRODUCT_PACKAGES += overlay_remounter.pbam00 \
     android.hardware.composer.hwc3-service.drm \
     android.hardware.graphics.allocator@4.0-service.minigbm_msm \

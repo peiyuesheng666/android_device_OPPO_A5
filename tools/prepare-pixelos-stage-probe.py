@@ -237,6 +237,12 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         remounter_object = tmp/'remounter-resource.o'
         subprocess.run([next(v for v in remounter_cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(remounter_object)], check=True)
         cc[-1:-1] = ['-DPBAM00_ACK_OVERLAY_REMOUNTER=1']
+        # Embed the same A5 ACK rc selected by the formal product.
+        early_adb = (tools.parent/'configs/ack/init.pbam00.ack.rc').read_bytes()
+        definition = tmp/'ack-early-adb.hpp'
+        definition.write_text('#define PBAM00_ACK_EARLY_ADB_RC '+json.dumps(early_adb.decode())+'\n')
+        cc[-1:-1] = ['-include', str(definition)]
+        m['ack_early_adb_rc_sha256'] = sha(early_adb)
 
     graphics_object = policy_object = None
     for kind, bundle_arg in [('graphics', a.graphics_bundle), ('policy', a.policy_bundle)]:
