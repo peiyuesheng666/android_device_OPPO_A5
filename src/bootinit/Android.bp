@@ -72,3 +72,12 @@ cc_binary {
     static_executable: true,
     install_in_xbin: true,
 }
+
+// ACK boot diagnostics use the platform logcat's line-flushed stdout path.
+cc_binary {
+    name: "pbam00-ack-logcat",
+    srcs: ["ack_logcat.cpp"],
+    cflags: ["-Wall", "-Werror"],
+    static_executable: true,
+    system_shared_libs: [],
+}

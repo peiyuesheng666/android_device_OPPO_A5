@@ -80,6 +80,23 @@ bool StageAckRemounter(const std::string& dir) {
 }
 #endif
 
+#ifdef PBAM00_ACK_CONTINUOUS_LOGCAT
+extern "C" const unsigned char pbam00_ack_logcat_start[];
+extern "C" const unsigned char pbam00_ack_logcat_end[];
+bool StageAckLogcat(const std::string& dir) {
+    const std::string binary = dir + "/ack-logcat";
+    constexpr char target[] = "/dev/pbam00-ack-logcat";
+    android::base::unique_fd executable(open(binary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0755));
+    android::base::unique_fd alias(open(target, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0755));
+    char label[256];
+    const ssize_t size = getxattr("/system/bin/logcat", "security.selinux", label, sizeof(label));
+    return executable >= 0 && alias >= 0 && size > 0 &&
+        android::base::WriteFully(executable, pbam00_ack_logcat_start, pbam00_ack_logcat_end - pbam00_ack_logcat_start) &&
+        fchmod(executable, 0755) == 0 && fsetxattr(executable, "security.selinux", label, size, 0) == 0 &&
+        fsync(executable) == 0 && mount(binary.c_str(), target, nullptr, MS_BIND, nullptr) == 0;
+}
+#endif
+
 #ifdef PBAM00_ACK_INIT_DIAGNOSTIC
 extern "C" const unsigned char pbam00_ack_init_start[];
 extern "C" const unsigned char pbam00_ack_init_end[];
@@ -156,6 +173,12 @@ void PrepareAckStage() {
     if (!PrepareAckGraphics(report)) {
         report += "native ACK graphics overlay failed: " + std::string(strerror(errno)) + "\n";
     }
+    bool continuous_logcat = false;
+#ifdef PBAM00_ACK_CONTINUOUS_LOGCAT
+    continuous_logcat = StageAckLogcat(dir);
+    report += continuous_logcat ? "continuous ACK logcat staged; line-flushed new messages only\n" :
+        "continuous ACK logcat staging failed; periodic fallback\n";
+#endif
     if (have_service_log) {
         // ext4 passes its synchronous-write flag to newly created and rotated log files.
         android::base::unique_fd log_dir(open(service_logs.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));
@@ -180,6 +203,21 @@ void PrepareAckStage() {
                  "RenderEngine:V vulkan:V Vulkan:V libEGL:V SwiftShader:V SurfaceFlinger:V GraphicBufferAllocator:V Gralloc4:V minigbm:V hwc-drm:V hwc3:V *:S\n"
                  "    class core\n    user logd\n    group log\n    disabled\n    restart_period 2\n"
                  "\non early-fs\n    start pbam00-trace-services\n    start pbam00-trace-crash\n    start pbam00-trace-graphics\n";
+    }
+    if (continuous_logcat) {
+        // stdout is flushed by the actual logcat after every message. No -d:
+        // retain a single live reader; only a failed reader is restarted.
+        trace = android::base::StringReplace(trace,
+            "/system/bin/logcat -d -t 1200 -b main -b system -v monotonic -f /dev/pbam00-service-logs/services.txt -r 256 -n 2",
+            "/dev/pbam00-ack-logcat /dev/pbam00-service-logs/services.txt -T 1200 -b main -b system -v monotonic", true);
+        trace = android::base::StringReplace(trace,
+            "/system/bin/logcat -d -t 400 -b crash -v monotonic -f /dev/pbam00-service-logs/crash.txt -r 128 -n 1",
+            "/dev/pbam00-ack-logcat /dev/pbam00-service-logs/crash.txt -T 400 -b crash -v monotonic", true);
+        trace = android::base::StringReplace(trace,
+            "/system/bin/logcat -d -t 1600 -b main -b system -v monotonic -f /dev/pbam00-service-logs/graphics.txt -r 128 -n 1",
+            "/dev/pbam00-ack-logcat /dev/pbam00-service-logs/graphics.txt -T 1600 -b main -b system -v monotonic", true);
+        trace = android::base::StringReplace(trace, "restart_period 4", "restart_period 10", true);
+        trace = android::base::StringReplace(trace, "restart_period 2", "restart_period 10", true);
     }
     const char* old_mmc = "/dev/block/platform/soc/7824900.sdhci";
     const char* new_mmc = "/dev/block/platform/soc@0/7824900.mmc";

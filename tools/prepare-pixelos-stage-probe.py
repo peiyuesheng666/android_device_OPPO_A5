@@ -227,7 +227,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         subprocess.run([next(v for v in init_cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(init_object)],check=True)
         cc[-1:-1] = ['-DPBAM00_ACK_INIT_DIAGNOSTIC=1']
 
-    remounter_object = None
+    remounter_object = logcat_object = None
     if a.graphics_bundle:
         remounter_base = Path('out/soong/.intermediates/system/core/overlay_remounter/overlay_remounter/android_arm64_armv8-a_cortex-a53')
         remounter_obj = remounter_base/'obj/system/core/overlay_remounter/overlay_remounter.o'
@@ -256,6 +256,26 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         remounter_object = tmp/'remounter-resource.o'
         subprocess.run([next(v for v in remounter_cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(remounter_object)], check=True)
         cc[-1:-1] = ['-DPBAM00_ACK_OVERLAY_REMOUNTER=1']
+        # Use the same formal compile/link inputs for the small libc-only
+        # A5 launcher; the platform logcat and its shared libraries stay real.
+        logcat_cc = remounter_cc.copy()
+        logcat_cc[-1] = str(tools.parent/'src/bootinit/ack_logcat.cpp')
+        logcat_cc[logcat_cc.index('-o')+1] = str(tmp/'ack-logcat.o')
+        logcat_cc[logcat_cc.index('-MF')+1] = str(tmp/'ack-logcat.d')
+        subprocess.run(logcat_cc, check=True)
+        logcat_ld = remounter_ld.copy()
+        logcat_rsp = tmp/'ack-logcat.rsp'
+        logcat_rsp.write_text(remounter_inputs.replace(str(remounter_obj), str(tmp/'ack-logcat.o')))
+        logcat_ld[logcat_ld.index('@'+str(remounter_rsp))] = '@'+str(logcat_rsp)
+        logcat_ld[logcat_ld.index('-o')+1] = str(tmp/'ack-logcat')
+        subprocess.run(logcat_ld, check=True)
+        subprocess.run([str(Path(logcat_ld[0]).parent/'llvm-strip'), '--strip-all', str(tmp/'ack-logcat')], check=True)
+        m['ack_continuous_logcat_sha256'] = sha((tmp/'ack-logcat').read_bytes())
+        assembly = tmp/'ack-logcat.S'
+        assembly.write_text('.section .rodata.pbam00_ack_logcat,"a",@progbits\n.global pbam00_ack_logcat_start\n.global pbam00_ack_logcat_end\npbam00_ack_logcat_start:\n.incbin '+json.dumps(str(tmp/'ack-logcat'))+'\npbam00_ack_logcat_end:\n.section .note.GNU-stack,"",@progbits\n')
+        logcat_object = tmp/'ack-logcat-resource.o'
+        subprocess.run([next(v for v in logcat_cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(logcat_object)], check=True)
+        cc[-1:-1] = ['-DPBAM00_ACK_CONTINUOUS_LOGCAT=1']
         # Embed the same A5 ACK rc selected by the formal product.
         early_adb = (tools.parent/'configs/ack/init.pbam00.ack.rc').read_bytes()
         definition = tmp/'ack-early-adb.hpp'
@@ -313,7 +333,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
     subprocess.run(cc[1:],check=True)
     ld = shlex.split(commands[1]); rsp = Path(str(link)+'.rsp').read_text()
     assert rsp.split().count(str(obj))==1
-    (tmp/'link.rsp').write_text(''.join(str(o)+' ' for o in [graphics_object, policy_object, init_object, remounter_object] if o) + rsp.replace(str(obj),new_obj))
+    (tmp/'link.rsp').write_text(''.join(str(o)+' ' for o in [graphics_object, policy_object, init_object, remounter_object, logcat_object] if o) + rsp.replace(str(obj),new_obj))
     ld[ld.index('@'+str(link)+'.rsp')]='@'+str(tmp/'link.rsp'); ld[ld.index('-o')+1]=str(tmp/'init')
     subprocess.run(ld,check=True)
     subprocess.run([str(Path(ld[0]).parent/'llvm-strip'),'--strip-all',str(tmp/'init')],check=True)
