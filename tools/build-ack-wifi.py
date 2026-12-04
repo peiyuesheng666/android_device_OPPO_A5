@@ -62,5 +62,12 @@ with tempfile.TemporaryDirectory(prefix='pbam00-wcn36xx-') as tmp:
  assert needed.index(soname)<needed.index('libwifi-hal.so')
  add(target,'vendor/bin/hw/'+target.name,'u:object_r:hal_wifi_default_exec:s0',0o755)
  manifest['wcn36xx_loader']={'module':'libpbam00_wcn36xx_loader','source_sha256':sha(source),'builder_sha256':sha(Path(__file__)),'service_input_sha256':sha(src),'requires_real_wcn36xx_and_valid_mac':True,'legacy_419_forwarding':'RTLD_NEXT original functions','changes_vendor_hal_operations':False,'factory_mac_provisioned':False}
+overlay=dest/'AckWifiResOverlayPBAM00.apk'
+run(['python3',str(Path(__file__).with_name('build-ack-wifi-overlay.py')),
+     '--android',str(android),'--dest',str(overlay)])
+add(overlay,'vendor/overlay/AckWifiResOverlayPBAM00.apk','u:object_r:vendor_overlay_file:s0',0o644)
+overlay.unlink()
+manifest['wifi_scan']={'resource':'config_wificondMigrationEnabled','value':False,
+ 'implementation':'real wificond NL80211 feature masks','association_verified':False}
 manifest['files']=list(entries.values());(dest/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print(json.dumps(manifest['wcn36xx_loader']))
