@@ -489,7 +489,19 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         graphics_manifest = json.loads((bundle/'manifest.json').read_text())
         files = list(graphics_manifest['files'])
         extra_payloads = {}
-        if kind == 'graphics' and m.get('touchscreen_board'):
+        if kind == 'policy':
+            assert graphics_manifest['baseline_vendor_cil_reproduced'] and graphics_manifest['neverallow_checks_enabled']
+            assert all(e['path'].startswith('vendor/etc/selinux/') for e in files)
+            assert {e['path'] for e in files} >= {'vendor/etc/selinux/precompiled_sepolicy', 'vendor/etc/selinux/vendor_sepolicy.cil'}
+            if graphics_manifest.get('system_ext_policy_payloads'):
+                assert graphics_manifest['system_ext_baseline_cil_reproduced']
+                assert graphics_manifest['system_ext_policy_payloads'] == {
+                    'vendor/etc/selinux/pbam00_system_ext_sepolicy.cil': 'system/system_ext/etc/selinux/system_ext_sepolicy.cil',
+                    'vendor/etc/selinux/pbam00_system_ext_sepolicy_and_mapping.sha256': 'system/system_ext/etc/selinux/system_ext_sepolicy_and_mapping.sha256',
+                }
+                cc[-1:-1] = ['-DPBAM00_ACK_SYSTEM_EXT_POLICY_BUNDLE=1']
+                m['system_ext_policy_payloads'] = graphics_manifest['system_ext_policy_payloads']
+        if kind == ('policy' if a.policy_bundle else 'graphics') and m.get('touchscreen_board'):
             # The formal product installs this through device.mk's permission
             # wildcard. Boot-only ACK probes use the same checked source.
             feature_name = 'android.hardware.touchscreen.multitouch.distinct.xml'
@@ -508,18 +520,6 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
             extra_payloads[feature_path] = feature_source
             m['touchscreen_features'] = sorted(feature_names)
             m['touchscreen_features_sha256'] = sha(feature_data)
-        if kind == 'policy':
-            assert graphics_manifest['baseline_vendor_cil_reproduced'] and graphics_manifest['neverallow_checks_enabled']
-            assert all(e['path'].startswith('vendor/etc/selinux/') for e in files)
-            assert {e['path'] for e in files} >= {'vendor/etc/selinux/precompiled_sepolicy', 'vendor/etc/selinux/vendor_sepolicy.cil'}
-            if graphics_manifest.get('system_ext_policy_payloads'):
-                assert graphics_manifest['system_ext_baseline_cil_reproduced']
-                assert graphics_manifest['system_ext_policy_payloads'] == {
-                    'vendor/etc/selinux/pbam00_system_ext_sepolicy.cil': 'system/system_ext/etc/selinux/system_ext_sepolicy.cil',
-                    'vendor/etc/selinux/pbam00_system_ext_sepolicy_and_mapping.sha256': 'system/system_ext/etc/selinux/system_ext_sepolicy_and_mapping.sha256',
-                }
-                cc[-1:-1] = ['-DPBAM00_ACK_SYSTEM_EXT_POLICY_BUNDLE=1']
-                m['system_ext_policy_payloads'] = graphics_manifest['system_ext_policy_payloads']
         assert 1 <= len(files) <= 96
         blob = bytearray(b'A5GFX001' + struct.pack('<II', len(files), int(graphics_manifest.get('renderer') in ('swiftshader-diagnostic', 'lavapipe-diagnostic'))))
         seen = set()
