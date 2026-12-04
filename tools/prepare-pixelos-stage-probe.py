@@ -115,6 +115,46 @@ if a.kernel_out:
                 m['read_only_cpu_clock_snapshot'] = True
             if a.cpu_boot_clock:
                 clock = '/soc@0/cpu-boot-clock@b011050'
+                if 'CONFIG_CPUFREQ_DT=y' in config:
+                    assert 'CONFIG_CPUFREQ_DT_PLATDEV=y' in config
+                    assert set(get('-p', str(path), clock).split()) == {
+                        'compatible', 'reg', 'clocks', 'clock-names', 'oppo,c1-syscon',
+                        'phandle', '#clock-cells', 'oppo,aux-cpufreq'}
+                    def aux_hex(node, prop):
+                        return [int(v, 16) for v in get('-t', 'x', str(path), node, prop).split()]
+                    assert aux_hex(clock, 'phandle') == [0x60002]
+                    assert aux_hex(clock, '#clock-cells') == [1]
+                    assert aux_hex(clock, 'oppo,aux-cpufreq') == []
+                    for index, address in enumerate(('0', '1', '2', '3', '100', '101', '102', '103')):
+                        cpu = '/cpus/cpu@'+address
+                        cluster = index // 4
+                        assert aux_hex(cpu, 'clocks') == [0x60002, cluster]
+                        assert aux_hex(cpu, 'operating-points-v2') == [0x60003 + cluster]
+                        subprocess.run(['fdtput', '-d', str(path), cpu, 'clocks', 'operating-points-v2'], check=True)
+                    for cluster in (0, 1):
+                        table = '/opp-table-c'+str(cluster)
+                        assert set(get('-p', str(path), table).split()) == {'compatible', 'opp-shared', 'phandle'}
+                        assert get('-t', 's', str(path), table, 'compatible') == 'operating-points-v2'
+                        assert aux_hex(table, 'opp-shared') == []
+                        assert aux_hex(table, 'phandle') == [0x60003 + cluster]
+                        assert set(get('-l', str(path), table).split()) == {'opp-400000000', 'opp-800000000'}
+                        for hz in (400000000, 800000000):
+                            opp = table+'/opp-'+str(hz)
+                            assert set(get('-p', str(path), opp).split()) == {'opp-hz', 'clock-latency-ns'}
+                            assert not get('-l', str(path), opp)
+                            assert aux_hex(opp, 'opp-hz') == [0, hz]
+                            assert aux_hex(opp, 'clock-latency-ns') == [1200000]
+                        assert get('-t', 's', str(path), '/__symbols__', 'a5_cpu'+str(cluster)+'_opp') == table
+                        subprocess.run(['fdtput', '-r', str(path), table], check=True)
+                    assert get('-t', 's', str(path), '/__symbols__', 'a5_cpu_boot_clock') == clock
+                    subprocess.run(['fdtput', '-d', str(path), '/__symbols__',
+                                    'a5_cpu_boot_clock', 'a5_cpu0_opp', 'a5_cpu1_opp'], check=True)
+                    subprocess.run(['fdtput', '-d', str(path), clock,
+                                    'phandle', '#clock-cells', 'oppo,aux-cpufreq'], check=True)
+                    m['cpu_aux_cpufreq'] = {
+                        'clusters': [[0, 1, 2, 3], [4, 5, 6, 7]], 'opp_hz': [400000000, 800000000],
+                        'source': 'existing fixed GPLL0, per-cluster dividers',
+                        'voltage_cci_cpu_pll': 'unchanged; full CPR/high OPPs pending'}
                 assert set(get('-p', str(path), clock).split()) == {'compatible', 'reg', 'clocks', 'clock-names', 'oppo,c1-syscon'}
                 assert not get('-l', str(path), clock)
                 assert get('-t','s',str(path),clock,'compatible') == 'oppo,pbam00-cpu-boot-clock'
