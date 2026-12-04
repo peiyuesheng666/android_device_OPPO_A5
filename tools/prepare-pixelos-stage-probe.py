@@ -203,6 +203,48 @@ if a.kernel_out:
                 subprocess.run(['fdtput', '-t', 's', str(path), gpu, 'status', 'disabled'], check=True)
                 subprocess.run(['fdtput', '-d', str(path), zap, 'firmware-name'], check=True)
                 m['adreno_board'] = 'A5 Adreno506, upstream MSM/IOMMU/GCC/SDM450 OPPs; device-signed a506_zap.mdt'
+            if 'CONFIG_TOUCHSCREEN_OPPO_A5_S6D7AT0=y' in config:
+                assert 'CONFIG_I2C_QUP=y' in config
+                assert b'PBAM00 S6D7AT0 touchscreen\0' in image
+                bus = '/soc@0/i2c@78b7000'
+                touch = bus + '/touchscreen@48'
+                pin = '/soc@0/pinctrl@1000000/touch-irq-default-state'
+                def touch_hex(node, prop):
+                    return [int(v, 16) for v in get('-t', 'x', str(path), node, prop).split()]
+                assert get('-t', 's', str(path), bus, 'compatible') == 'qcom,i2c-qup-v2.2.1'
+                assert get('-t', 's', str(path), bus, 'status') == 'okay'
+                assert touch_hex(bus, 'clock-frequency') == [400000]
+                assert 'dmas' not in get('-p', str(path), bus).split()
+                assert 'dma-names' not in get('-p', str(path), bus).split()
+                assert set(get('-p', str(path), touch).split()) == {
+                    'compatible', 'reg', 'interrupt-parent', 'interrupts',
+                    'pinctrl-names', 'pinctrl-0', 'touchscreen-size-x', 'touchscreen-size-y'}
+                assert not get('-l', str(path), touch)
+                assert get('-t', 's', str(path), touch, 'compatible') == 'oppo,pbam00-s6d7at0'
+                for prop, expected in [('reg', [0x48]), ('interrupts', [65, 8]),
+                                       ('touchscreen-size-x', [720]), ('touchscreen-size-y', [1520]),
+                                       ('pinctrl-0', [0x60001])]:
+                    assert touch_hex(touch, prop) == expected, prop
+                assert touch_hex(touch, 'interrupt-parent') == touch_hex('/soc@0/pinctrl@1000000', 'phandle')
+                assert get('-t', 's', str(path), touch, 'pinctrl-names') == 'default'
+                assert set(get('-p', str(path), pin).split()) == {
+                    'pins', 'function', 'drive-strength', 'bias-pull-up', 'input-enable', 'phandle'}
+                assert not get('-l', str(path), pin)
+                assert get('-t', 's', str(path), pin, 'pins') == 'gpio65'
+                assert get('-t', 's', str(path), pin, 'function') == 'gpio'
+                for prop, expected in [('drive-strength', [8]), ('phandle', [0x60001]),
+                                       ('bias-pull-up', []), ('input-enable', [])]:
+                    assert touch_hex(pin, prop) == expected, prop
+                assert get('-t', 's', str(path), '/__symbols__', 'a5_touch_irq_default') == pin
+                # Reverse only the validated input delta for the unchanged
+                # signed-LK/display canonical-tree check below.
+                subprocess.run(['fdtput', '-r', str(path), touch, pin], check=True)
+                subprocess.run(['fdtput', '-d', str(path), '/__symbols__', 'a5_touch_irq_default'], check=True)
+                subprocess.run(['fdtput', '-d', str(path), bus, 'clock-frequency'], check=True)
+                subprocess.run(['fdtput', '-t', 's', str(path), bus, 'status', 'disabled'], check=True)
+                subprocess.run(['fdtput', '-t', 'x', str(path), bus, 'dmas', '5c', '8', '5c', '9'], check=True)
+                subprocess.run(['fdtput', '-t', 's', str(path), bus, 'dma-names', 'tx', 'rx'], check=True)
+                m['touchscreen_board'] = 'PBAM00 S6D7AT0 AC7A70, QUP3 PIO/0x48, GPIO65 low IRQ, 720x1520; incell handoff retained'
             canonical = ['dtc', '-qqq', '-s', '-I', 'dtb', '-O', 'dtb']
             # Hash of the sorted LK tree from the previously verified display probe,
             # before adding the dedicated QSEE shared-memory pool.
