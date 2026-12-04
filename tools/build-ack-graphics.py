@@ -12,6 +12,8 @@ import os
 from pathlib import Path
 import re
 import shutil
+import shlex
+import tempfile
 import subprocess
 import xml.etree.ElementTree as ET
 
@@ -91,8 +93,44 @@ def add(src, rel, bits, context='u:object_r:vendor_file:s0'):
     entries[rel] = dict(path='vendor/'+rel, bytes=target.stat().st_size,
                         sha256=hashlib.sha256(target.read_bytes()).hexdigest(), mode=mode, context=context)
 
+a5_lavapipe = {}
 for target, rel, bits in selected:
-    add(android/target, rel, bits)
+    source = android/target
+    if rel == 'lib64/hw/vulkan.lvp.so':
+        # Reuse the installed Soong variant's exact compile/link dependencies.
+        # The formal A5 module in src/ackgraphics builds the same adapter.
+        adapter = Path(__file__).resolve().parents[1]/'src/ackgraphics/lavapipe_sw_loader.c'
+        pipe_object = next(t for t in targets if
+            '/pipe_loader_static/android_vendor_arm64_' in t and t.endswith('/pipe_loader_sw.o'))
+        commands = subprocess.check_output([ninja, '-f', graph, '-t', 'commands', '-s',
+                                            pipe_object, target], text=True).splitlines()
+        assert len(commands) == 2
+        with tempfile.TemporaryDirectory(prefix='pbam00-lavapipe-') as work:
+            temp = Path(work)
+            cc = shlex.split(commands[0])
+            assert cc.pop(0) == 'PWD=/proc/self/cwd'
+            cc[-1] = str(adapter)
+            cc[cc.index('-o')+1] = str(temp/'loader.o')
+            cc[cc.index('-MF')+1] = str(temp/'loader.d')
+            cc[-1:-1] = ['-Iexternal/mesa3d/src/gallium/auxiliary/pipe-loader']
+            subprocess.run(cc, check=True)
+            # Ninja removes rsp files after normal successful links. compdb -x
+            # expands the graph's exact response binding even when it is absent.
+            database = json.loads(subprocess.check_output(
+                [ninja, '-f', graph, '-t', 'compdb', '-x', 'g.cc.ld'], text=True))
+            links = [entry for entry in database if entry.get('output') == target]
+            assert len(links) == 1
+            ld = shlex.split(links[0]['command'])
+            assert not any(arg.startswith('@') or arg in ('&&', ';') for arg in ld)
+            ld.insert(1, str(temp/'loader.o'))
+            ld[ld.index('-o')+1] = str(temp/'vulkan.lvp.so')
+            subprocess.run(ld, check=True)
+            add(temp/'vulkan.lvp.so', rel, bits)
+            a5_lavapipe = {'adapter_sha256': hashlib.sha256(adapter.read_bytes()).hexdigest(),
+                           'formal_module': 'vulkan.lvp.pbam00',
+                           'platform_link_target': target}
+    else:
+        add(source, rel, bits)
 while pending:
     target, bits = pending.pop()
     needed = re.findall(r'\(NEEDED\).*?\[([^\]]+)\]', subprocess.check_output([readelf, '-d', target], text=True))
@@ -161,7 +199,7 @@ for rel, content in texts.items():
     add(src, rel, 0, 'u:object_r:vendor_configs_file:s0' if rel.startswith('etc/') else 'u:object_r:vendor_file:s0')
 (dest/'text-input').unlink()
 index = {'renderer': 'lavapipe-diagnostic' if a.software_renderer else 'external',
-         'modules': modules, 'files': list(entries.values()), 'resolved_dependencies': resolved,
+         'modules': modules, 'a5_lavapipe': a5_lavapipe, 'files': list(entries.values()), 'resolved_dependencies': resolved,
          'note': 'CPU renderer and 64-bit Vulkan are bring-up only; GPU and 32-bit renderer acceptance pending.'}
 (dest/'manifest.json').write_text(json.dumps(index, indent=2)+'\n')
 print('ACK_GRAPHICS_BUNDLE', dest, len(entries), sum(x['bytes'] for x in entries.values()))
