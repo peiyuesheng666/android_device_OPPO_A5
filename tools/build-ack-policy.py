@@ -10,6 +10,7 @@ from pathlib import Path
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--android', type=Path, default=Path('/root/sheng-pixelos/android'))
 p.add_argument('--dest', type=Path, required=True)
+p.add_argument('--software-renderer', action='store_true', help='Include explicit A5 LLVM CPU renderer diagnostic policy')
 a = p.parse_args()
 android, dest = a.android.resolve(), a.dest.resolve()
 assert not dest.exists()
@@ -56,7 +57,10 @@ def compile_vendor(folder, data):
 baseline = compile_vendor(dest/'baseline',conf)
 assert baseline.read_bytes() == original_vendor, 'Existing vendor policy cannot be reproduced'
 # Explicit permissions in the .te file need no ad-hoc macro reimplementation.
-extra = read(source)
+sources = [source]
+if a.software_renderer:
+    sources.append(source.parents[1]/'ack-software/renderer.te')
+extra = b'\n'.join(read(path) for path in sources)
 assert b'permissive ' not in extra and b'dontaudit ' not in extra
 anchor = b'#line 1 "system/sepolicy/reqd_mask/roles"'
 assert conf.count(anchor) == 1
@@ -90,7 +94,7 @@ files = []
 for f in sorted(root.iterdir()):
     files.append(dict(path=str(f.relative_to(dest/'root')),bytes=f.stat().st_size,
         sha256=sha(f.read_bytes()),mode=0o644,context='u:object_r:sepolicy_file:s0'))
-manifest = dict(files=files,source=str(source),source_sha256=sha(extra),inputs_sha256=inputs,
+manifest = dict(files=files,source=str(source),sources=[str(path) for path in sources],software_renderer=a.software_renderer,source_sha256=sha(extra),inputs_sha256=inputs,
     baseline_vendor_cil_reproduced=True,neverallow_checks_enabled=True,permissive_domains_unchanged=True,
     note='Real policy for native ACK graphics; enforcing unchanged; boot-only overlay input.')
 (dest/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')

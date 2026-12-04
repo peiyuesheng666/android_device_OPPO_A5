@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Explicit CPU renderer diagnostic only. llvmpipe/LLVM creates real executable
+# shader code in these two actual graphics clients; enforcing remains enabled.
+allow surfaceflinger self:process execmem;
+allow bootanim self:process execmem;
