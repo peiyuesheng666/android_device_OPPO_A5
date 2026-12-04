@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Keep boot probes comparable; admit only the explicit GLES init scope change."""
+"""Keep boot probes comparable; admit only explicit A5 graphics and brightness init changes."""
 import hashlib
 KEYS = ('source_boot_sha256', 'source_ramdisk_sha256',
         'ack_overlay_remounter_sha256', 'ack_continuous_logcat_sha256',
@@ -31,7 +31,16 @@ def verify(current, reference, cmdline, early_rc):
             assert early_rc.count(directory_label) <= 1
             if directory_label in early_rc:
                 assert 'on init && property:ro.hardware.gralloc=minigbm_msm\n' + directory_label in early_rc, 'unexpected DRM directory action'
-            legacy = early_rc.replace(moved, old).replace(directory_label, '')
+            brightness_action = "\n# The installed Light AIDL service discovers panel0-backlight and reads its\n# max_brightness. Grant its system UID access before HAL startup.\non post-fs-data\n    chown system system /sys/class/backlight/panel0-backlight/brightness\n    chmod 0660 /sys/class/backlight/panel0-backlight/brightness\n"
+            assert early_rc.count(brightness_action) <= 1, 'duplicate A5 backlight action'
+            digest = lambda text: hashlib.sha256(text.encode()).hexdigest()
+            assert digest(early_rc) == current[key], 'ACK init content/hash mismatch'
+            if brightness_action in early_rc and digest(early_rc.replace(brightness_action, '')) == reference[key]:
+                changes.append('grant system UID exact panel0-backlight brightness access')
+                continue
+            legacy = early_rc.replace(moved, old).replace(directory_label, '').replace(brightness_action, '')
+            if brightness_action in early_rc:
+                changes.append('grant system UID exact panel0-backlight brightness access')
             digest = lambda text: hashlib.sha256(text.encode()).hexdigest()
             assert digest(early_rc) == current[key] and digest(legacy) == reference[key], 'unrelated GLES init changes'
             changes.append('linear scanout scope: LVP -> minigbm')
