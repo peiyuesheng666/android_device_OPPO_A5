@@ -11,6 +11,14 @@ PRODUCT_PACKAGES += overlay_remounter.pbam00 pbam00-ack-logcat \
 PRODUCT_COPY_FILES := $(filter-out $(LOCAL_PATH)/rootdir/init.pbam00.display.rc:%,$(PRODUCT_COPY_FILES))
 PRODUCT_VENDOR_PROPERTIES := $(filter-out ro.hardware.egl=% ro.hardware.gralloc=% ro.hardware.hwcomposer=%,$(PRODUCT_VENDOR_PROPERTIES))
 PRODUCT_VENDOR_PROPERTIES += ro.hardware.gralloc=minigbm_msm ro.hardware.hwcomposer=drm
+ifeq ($(PBAM00_ACK_FREEDRENO),true)
+ifeq ($(PBAM00_ACK_SOFTWARE_RENDERER),true)
+$(error Select exactly one A5 ACK renderer)
+endif
+PRODUCT_PACKAGES += $(foreach a,arm64 arm,$(foreach l,libEGL_mesa libGLESv1_CM_mesa libGLESv2_mesa libgallium_dri,$(l).pbam00.$(a)))
+PRODUCT_VENDOR_PROPERTIES += ro.hardware.egl=mesa ro.hardware.vulkan=none
+PRODUCT_SYSTEM_PROPERTIES += debug.renderengine.backend=skiaglthreaded debug.hwui.renderer=skiagl
+endif
 # CPU rendering is an explicit startup diagnostic, never a GPU acceptance claim.
 # RenderEngine needs sync-FD semaphore import/export, implemented by Lavapipe.
 ifeq ($(PBAM00_ACK_SOFTWARE_RENDERER),true)

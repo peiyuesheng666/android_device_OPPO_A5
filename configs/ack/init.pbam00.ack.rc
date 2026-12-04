@@ -9,8 +9,9 @@ on property:apexd.status=ready && property:ro.debuggable=1 && property:sys.usb.c
 # frame. Keep on-demand shader compilation and the hardware Vulkan path intact.
 on early-init && property:ro.hardware.vulkan=lvp
     setprop service.sf.prime_shader_cache false
-    # drv_get_os_option checks this environment name before Android properties.
-    # MDP5 rejects the UBWC modifier on the actual A5 primary plane.
+
+# MDP5 rejects UBWC scanout for both hardware and software rendering.
+on early-init && property:ro.hardware.gralloc=minigbm_msm
     export vendor.minigbm.debug nocompression
 
 # The inherited QCOM policy labels upstream renderD128 as a KMS device.
