@@ -11,6 +11,7 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--android',type=Path,required=True)
 p.add_argument('--vendor',type=Path,required=True)
 p.add_argument('--dest',type=Path,required=True)
+p.add_argument('--supplicant-bundle',type=Path,help='Include verified real QCA-callback supplicant')
 p.add_argument('--base-bundle',type=Path,help='Extend an already verified boot overlay')
 a=p.parse_args();android=a.android.resolve();dest=a.dest.resolve()
 repo=Path(__file__).resolve().parents[1];source=repo/'src/ackwifi/driver_loader.c'
@@ -62,6 +63,16 @@ with tempfile.TemporaryDirectory(prefix='pbam00-wcn36xx-') as tmp:
  assert needed.index(soname)<needed.index('libwifi-hal.so')
  add(target,'vendor/bin/hw/'+target.name,'u:object_r:hal_wifi_default_exec:s0',0o755)
  manifest['wcn36xx_loader']={'module':'libpbam00_wcn36xx_loader','source_sha256':sha(source),'builder_sha256':sha(Path(__file__)),'service_input_sha256':sha(src),'requires_real_wcn36xx_and_valid_mac':True,'legacy_419_forwarding':'RTLD_NEXT original functions','changes_vendor_hal_operations':False,'factory_mac_provisioned':False}
+if a.supplicant_bundle:
+ sb=a.supplicant_bundle.resolve();sm=json.loads((sb/'manifest.json').read_text())
+ assert sm['stub_disabled'] and sm['cfi_preserved']
+ assert sm['callback_library']=='//hardware/qcom-caf/wlan/qcwcn:lib_driver_cmd_qcwcn'
+ for e in sm['files']:
+  assert e['path']=='vendor/bin/hw/wpa_supplicant'
+  f=sb/'root'/e['path'];assert f.stat().st_size==e['bytes'] and sha(f)==e['sha256']
+  add(f,e['path'],e['context'],e['mode'])
+ manifest['supplicant']={'bundle_manifest_sha256':sha(sb/'manifest.json'),
+   'callback_library':sm['callback_library'],'cfi_preserved':True,'stub_disabled':True}
 overlay=dest/'AckWifiResOverlayPBAM00.apk'
 run(['python3',str(Path(__file__).with_name('build-ack-wifi-overlay.py')),
      '--android',str(android),'--dest',str(overlay)])

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 java_library {
     name: "PBAM00WificondProbe",
-    srcs: ["PBAM00WificondProbe.java"],
+    srcs: ["*.java"],
+    static_libs: ["android.hardware.wifi.supplicant-V5-java"],
     sdk_version: "current",
     min_sdk_version: "29",
     installable: true,
