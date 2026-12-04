@@ -9,3 +9,10 @@ allow bootanim self:process execmem;
 type bootanim_pbam00_tmpfs, file_type;
 type_transition bootanim tmpfs:file bootanim_pbam00_tmpfs;
 allow bootanim bootanim_pbam00_tmpfs:file { create getattr open read write map ioctl lock unlink };
+
+# Linux udmabuf imports llvmpipe memfd storage as a real dma-buf. Keep this
+# diagnostic interface separate from the privileged KMS card node.
+type pbam00_ack_udmabuf_device, dev_type, mlstrustedobject;
+allow gpu_sphal_domain pbam00_ack_udmabuf_device:chr_file { getattr open read write ioctl map };
+allowxperm gpu_sphal_domain pbam00_ack_udmabuf_device:chr_file ioctl { 0x7542 0x7543 };
+allow init pbam00_ack_udmabuf_device:chr_file relabelto;

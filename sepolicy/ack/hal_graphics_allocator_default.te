@@ -12,3 +12,8 @@ allow hal_graphics_allocator_client hal_graphics_allocator_default_tmpfs:file { 
 # Mapper4 is loaded into bootanim and opens the real DRM render/primary nodes.
 allow bootanim graphics_device:chr_file { getattr open read write ioctl map };
 allowxperm bootanim graphics_device:chr_file ioctl { 0x6400-0x64ff };
+
+# Minigbm reserved-region FDs are shared with application mapper clients.
+# Their inode is created by the allocator at s0, while apps carry MCS levels.
+typeattribute hal_graphics_allocator_default_tmpfs mlstrustedobject;
+allow gpu_sphal_domain hal_graphics_allocator_default_tmpfs:file { getattr read write map };
