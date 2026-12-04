@@ -149,7 +149,10 @@ texts['etc/vintf/manifest.xml'] = ET.tostring(manifest, encoding='unicode')+'\n'
 props = (base/'vendor/build.prop').read_text()
 values = {'ro.hardware.gralloc': 'minigbm_msm', 'ro.hardware.hwcomposer': 'drm'}
 if a.software_renderer:
-    values.update({'ro.hardware.egl': 'angle', 'ro.hardware.vulkan': 'pastel'})
+    # Match configs/ack/graphics.mk: the CPU Vulkan diagnostic must not
+    # fall back to SkiaGL/ANGLE Android-buffer texture import.
+    values.update({'ro.hardware.egl': 'angle', 'ro.hardware.vulkan': 'pastel',
+                   'debug.renderengine.backend': 'skiavkthreaded'})
 lines = [line for line in props.splitlines() if line.partition('=')[0] not in values]
 texts['build.prop'] = '\n'.join(lines+[key+'='+value for key, value in values.items()])+'\n'
 for rel, content in texts.items():
