@@ -21,6 +21,7 @@ ap.add_argument('--unlimited-kmsg', action='store_true',
                 help='Keep userspace shutdown/fatal diagnostics in kmsg for this ACK probe')
 ap.add_argument('--boot-cpus', type=int, choices=(4, 8), default=8, help='Diagnostic CPU limit for the uninitialized PBAM00 second cluster')
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
+ap.add_argument('--adreno', action='store_true', help='Validate exact A5 Adreno506 enablement and signed ZAP firmware name')
 ap.add_argument('--wcnss', action='store_true', help='Validate the exact PBAM00 WCN3660B board-node additions')
 ap.add_argument('--cpu-boot-clock', action='store_true', help='Validate the bounded PBAM00 second-cluster auxiliary clock handoff')
 ap.add_argument('--cpu-clock-snapshot', action='store_true', help='Validate the exact A5 read-only clock snapshot DT node')
@@ -34,6 +35,8 @@ if a.cpu_boot_clock and (not a.cpu_clock_snapshot or a.boot_cpus != 8):
     ap.error('--cpu-boot-clock requires --cpu-clock-snapshot and eight CPUs')
 if a.cpu_clock_snapshot and not a.qsee_shm:
     ap.error('--cpu-clock-snapshot requires --qsee-shm')
+if a.adreno and not a.qsee_shm:
+    ap.error('--adreno requires --qsee-shm and its strict board DT check')
 if a.wcnss and not a.qsee_shm:
     ap.error('--wcnss requires --qsee-shm and its strict board DT check')
 if a.qsee_shm and not a.kernel_out:
@@ -161,6 +164,19 @@ if a.kernel_out:
                     assert value(iris, prop) == expected, prop
                 remove(iris, 'compatible', 'vddxo-supply', 'vddrfa-supply', 'vddpa-supply', 'vdddig-supply')
                 m['wcnss_board'] = 'WCN3660B, upstream PIL/SMD; measured A5 supplies and 7MiB firmware region'
+            if a.adreno:
+                for option in ('CONFIG_DRM_MSM=y', 'CONFIG_QCOM_IOMMU=y', 'CONFIG_QCOM_SCM=y'):
+                    assert option in config, option
+                gpu = '/soc@0/gpu@1c00000'
+                zap = gpu + '/zap-shader'
+                assert get('-t', 's', str(path), gpu, 'compatible') == 'qcom,adreno-506.0 qcom,adreno'
+                assert get('-t', 'x', str(path), gpu, 'reg') == '1c00000 40000'
+                assert get('-t', 's', str(path), gpu, 'status') == 'okay'
+                assert get('-t', 's', str(path), zap, 'firmware-name') == 'a506_zap.mdt'
+                assert get('-t', 'x', str(path), '/reserved-memory/zap@81800000', 'reg') == '0 81800000 0 2000'
+                subprocess.run(['fdtput', '-t', 's', str(path), gpu, 'status', 'disabled'], check=True)
+                subprocess.run(['fdtput', '-d', str(path), zap, 'firmware-name'], check=True)
+                m['adreno_board'] = 'A5 Adreno506, upstream MSM/IOMMU/GCC/SDM450 OPPs; device-signed a506_zap.mdt'
             canonical = ['dtc', '-qqq', '-s', '-I', 'dtb', '-O', 'dtb']
             # Hash of the sorted LK tree from the previously verified display probe,
             # before adding the dedicated QSEE shared-memory pool.
