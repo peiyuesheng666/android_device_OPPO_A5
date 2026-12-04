@@ -26,4 +26,4 @@ allow toolbox gpu_device:chr_file relabelto;
 type pbam00_dri_dir, dev_type;
 allow gpu_sphal_domain pbam00_dri_dir:dir { getattr open read search };
 allow toolbox device:dir relabelfrom;
-allow toolbox pbam00_dri_dir:dir relabelto;
+allow toolbox pbam00_dri_dir:dir { relabelto search };

@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+# libdrm reads the MDP platform device OF identity for both DRM nodes.
+# Verified through /sys/dev/char/226:128/device on PBAM00 ACK.
+genfscon sysfs /devices/platform/soc@0/1a00000.display-subsystem/1a01000.display-controller/uevent u:object_r:sysfs_gpu:s0

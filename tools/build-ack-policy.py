@@ -62,10 +62,20 @@ if a.software_renderer:
     sources.append(source.parents[1]/'ack-software/renderer.te')
 extra = b'\n'.join(read(path) for path in sources)
 assert b'permissive ' not in extra and b'dontaudit ' not in extra
+
 anchor = b'#line 1 "system/sepolicy/reqd_mask/roles"'
 assert conf.count(anchor) == 1
 addition = ('#line 1 "'+str(source)+'"\n').encode()+extra+b'\n'
-vendor = compile_vendor(dest/'ack',conf.replace(anchor,addition+anchor))
+# genfscon is a separate grammar section after the role declarations.
+genfs_source = source.with_name('genfs_contexts')
+genfs_extra = read(genfs_source)
+assert b'permissive ' not in genfs_extra and b'dontaudit ' not in genfs_extra
+genfs_anchor = b'#line 1 \"device/oppo/PBAM00/sepolicy/vendor/genfs_contexts\"'
+assert conf.count(genfs_anchor) == 1
+new_conf = conf.replace(anchor, addition + anchor)
+new_conf = new_conf.replace(genfs_anchor, genfs_extra + b'\n' + genfs_anchor)
+sources.append(genfs_source)
+vendor = compile_vendor(dest/'ack',new_conf)
 root = dest/'root/vendor/etc/selinux'; root.mkdir(parents=True)
 (root/'vendor_sepolicy.cil').write_bytes(vendor.read_bytes())
 # Platform-private udmabuf policy belongs to this device's system_ext source.
@@ -133,7 +143,7 @@ files = []
 for f in sorted(root.iterdir()):
     files.append(dict(path=str(f.relative_to(dest/'root')),bytes=f.stat().st_size,
         sha256=sha(f.read_bytes()),mode=0o644,context='u:object_r:sepolicy_file:s0'))
-manifest = dict(files=files,source=str(source),sources=[str(path) for path in sources],software_renderer=a.software_renderer,source_sha256=sha(extra),inputs_sha256=inputs,
+manifest = dict(files=files,source=str(source),sources=[str(path) for path in sources],software_renderer=a.software_renderer,source_sha256=sha(extra+b'\n'+genfs_extra),inputs_sha256=inputs,
     system_ext_policy_payloads=system_ext_payloads,system_ext_baseline_cil_reproduced=a.software_renderer,
     baseline_vendor_cil_reproduced=True,neverallow_checks_enabled=True,permissive_domains_unchanged=True,
     note='Real policy for native ACK graphics; enforcing unchanged; boot-only overlay input.')
