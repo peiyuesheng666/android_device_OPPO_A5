@@ -11,6 +11,7 @@ ap.add_argument('--init-policy-log', action='store_true', help='Link a diagnosti
 ap.add_argument('--init-execveat', action='store_true', help='Use the kernel fd-based exec ABI for the diagnostic remounter handoff')
 ap.add_argument('--graphics-bundle', type=Path, help='Hash-indexed output of build-ack-graphics.py; embedded in the boot init')
 ap.add_argument('--policy-bundle', type=Path, help='Hash-indexed enforcing policy from build-ack-policy.py; separate cache layer')
+ap.add_argument('--drm-atomic-debug', action='store_true', help='Enable driver/KMS/atomic rejection logs for the A5 display probe')
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
 ap.add_argument('--archived-cache', type=Path, help='Verified host tar archive; reclaim matching old 8MiB cache traces at first stage')
@@ -386,13 +387,18 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         cmd+=' a5cachetrace=1'
     if a.unlimited_kmsg:
         cmd += ' printk.devkmsg=on'
-    if a.boot_cpus == 4:
+    if a.boot_cpus == 4 or a.drm_atomic_debug:
         # Preserve the 512-byte LK bootargs limit: ramoops ECC defaults to zero.
         args = cmd.split()
         assert args.count('ramoops.ecc=0') == 1
         args.remove('ramoops.ecc=0')
-        cmd = ' '.join(args) + ' maxcpus=4'
+        cmd = ' '.join(args)
+    if a.boot_cpus == 4:
+        cmd += ' maxcpus=4'
         m['diagnostic_maxcpus'] = 4
+    if a.drm_atomic_debug:
+        cmd += ' drm.debug=0x16'
+        m['drm_debug_mask'] = '0x16'
     assert len(cmd.encode('ascii')) < 512 and guard in cmd.split() and not any(t.startswith('rdinit=') for t in cmd.split())
     (tmp/'kernel').write_bytes(k); (tmp/'rd').write_bytes(packed)
     version='.'.join(str((osbits>>shift)&127) for shift in (25,18,11))
