@@ -368,6 +368,14 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
             assert graphics_manifest['baseline_vendor_cil_reproduced'] and graphics_manifest['neverallow_checks_enabled']
             assert all(e['path'].startswith('vendor/etc/selinux/') for e in files)
             assert {e['path'] for e in files} >= {'vendor/etc/selinux/precompiled_sepolicy', 'vendor/etc/selinux/vendor_sepolicy.cil'}
+            if graphics_manifest.get('system_ext_policy_payloads'):
+                assert graphics_manifest['system_ext_baseline_cil_reproduced']
+                assert graphics_manifest['system_ext_policy_payloads'] == {
+                    'vendor/etc/selinux/pbam00_system_ext_sepolicy.cil': 'system/system_ext/etc/selinux/system_ext_sepolicy.cil',
+                    'vendor/etc/selinux/pbam00_system_ext_sepolicy_and_mapping.sha256': 'system/system_ext/etc/selinux/system_ext_sepolicy_and_mapping.sha256',
+                }
+                cc[-1:-1] = ['-DPBAM00_ACK_SYSTEM_EXT_POLICY_BUNDLE=1']
+                m['system_ext_policy_payloads'] = graphics_manifest['system_ext_policy_payloads']
         assert 1 <= len(files) <= 96
         blob = bytearray(b'A5GFX001' + struct.pack('<II', len(files), int(graphics_manifest.get('renderer') in ('swiftshader-diagnostic', 'lavapipe-diagnostic'))))
         seen = set()

@@ -17,3 +17,7 @@ allowxperm bootanim graphics_device:chr_file ioctl { 0x6400-0x64ff };
 # Their inode is created by the allocator at s0, while apps carry MCS levels.
 typeattribute hal_graphics_allocator_default_tmpfs mlstrustedobject;
 allow gpu_sphal_domain hal_graphics_allocator_default_tmpfs:file { getattr read write map };
+
+# init invokes the real toolbox domain to label the render node after coldboot.
+allow toolbox graphics_device:chr_file { getattr relabelfrom };
+allow toolbox gpu_device:chr_file relabelto;

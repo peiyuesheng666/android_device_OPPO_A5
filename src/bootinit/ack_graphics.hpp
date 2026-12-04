@@ -4,6 +4,7 @@
 #pragma once
 #include <cstdint>
 #include <vector>
+#include <utility>
 #include <sys/vfs.h>
 #include <linux/magic.h>
 #include "ack_overlay_mount.hpp"
@@ -87,6 +88,9 @@ bool PrepareAckResource(const unsigned char* cursor, const unsigned char* end,
     // Keep at least 16MiB of ordinary-user space after copying missing files.
     if (static_cast<uint64_t>(space.f_bavail) * space.f_bsize <
             missing_bytes + 16 * 1024 * 1024) {
+        report += "native ACK " + std::string(kind) + " resource space rejected: available=" +
+            std::to_string(static_cast<uint64_t>(space.f_bavail) * space.f_bsize) +
+            " missing=" + std::to_string(missing_bytes) + " reserve=16777216 bytes\n";
         if (created) rmdir(stored.c_str());
         errno = ENOSPC; return false;
     }
@@ -140,6 +144,20 @@ bool PrepareAckGraphics(std::string& report) {
     if (!PrepareAckResource(pbam00_ack_policy_start, pbam00_ack_policy_end,
             ack_policy_stage, "/cache/a5-ack-policy-" PBAM00_ACK_POLICY_BUNDLE_SHA256,
             "policy", report)) return false;
+#ifdef PBAM00_ACK_SYSTEM_EXT_POLICY_BUNDLE
+    // These hash-indexed payloads are the A5 system_ext policy compiled by the
+    // same formal source. Preserve fallback compilation as well as cache keys.
+    for (const auto& entry : {
+            std::pair<const char*, const char*>{"pbam00_system_ext_sepolicy.cil", "system_ext_sepolicy.cil"},
+            {"pbam00_system_ext_sepolicy_and_mapping.sha256", "system_ext_sepolicy_and_mapping.sha256"}}) {
+        const std::string src = std::string(ack_policy_stage) + "/upper/etc/selinux/" + entry.first;
+        const std::string dst = std::string("/system/system_ext/etc/selinux/") + entry.second;
+        if (mount(src.c_str(), dst.c_str(), nullptr, MS_BIND, nullptr) ||
+            mount(nullptr, dst.c_str(), nullptr,
+                  MS_BIND | MS_REMOUNT | MS_RDONLY | MS_NODEV | MS_NOSUID | MS_NOEXEC, nullptr)) return false;
+    }
+    report += "A5 system_ext policy CIL and matching cache hash bound read-only\n";
+#endif
     ack_policy_ready = true;
 #endif
     ack_graphics_ready = true;

@@ -68,10 +68,47 @@ addition = ('#line 1 "'+str(source)+'"\n').encode()+extra+b'\n'
 vendor = compile_vendor(dest/'ack',conf.replace(anchor,addition+anchor))
 root = dest/'root/vendor/etc/selinux'; root.mkdir(parents=True)
 (root/'vendor_sepolicy.cil').write_bytes(vendor.read_bytes())
+# Platform-private udmabuf policy belongs to this device's system_ext source.
+# Reproduce its original CIL too, and ship real fallback inputs plus matching
+# cache hashes for ephemeral, read-only binds; never alter installed outputs.
+system_ext_cil = base/'system/system_ext/etc/selinux/system_ext_sepolicy.cil'
+system_ext_payloads = {}
+if a.software_renderer:
+    ext_source = source.parents[1]/'ack-software-system-ext/renderer.te'
+    ext_conf_path = cil('system_ext_sepolicy.conf')
+    ext_conf = read(ext_conf_path)
+    plat_cil = inter/'plat_sepolicy.cil/android_common/plat_sepolicy.cil'
+    read(plat_cil)
+    def compile_system_ext(folder, data):
+        folder.mkdir()
+        conf_path = folder/'system_ext.conf'; conf_path.write_bytes(data)
+        result = folder/'system_ext_sepolicy.cil'
+        run([host/'checkpolicy','-C','-M','-L','-c','30','-o',result,conf_path])
+        run([host/'build_sepolicy','filter_out','-f',plat_cil,'-t',result])
+        return result
+    original_ext = read(system_ext_cil)
+    ext_baseline = compile_system_ext(dest/'system-ext-baseline', ext_conf)
+    assert ext_baseline.read_bytes() == original_ext, 'Existing system_ext policy cannot be reproduced'
+    ext_extra = read(ext_source)
+    assert b'permissive ' not in ext_extra and b'dontaudit ' not in ext_extra
+    ext_anchor = b'#line 1 "system/sepolicy/private/roles_decl"'
+    assert ext_conf.count(ext_anchor) == 1
+    ext_new = compile_system_ext(dest/'system-ext-ack', ext_conf.replace(ext_anchor, ext_extra + b'\n' + ext_anchor))
+    ext_mapping = read(base/'system/system_ext/etc/selinux/mapping'/(version+'.cil'))
+    old_ext_hash = read(base/'system/system_ext/etc/selinux/system_ext_sepolicy_and_mapping.sha256')
+    assert (sha(original_ext + ext_mapping)+'\n').encode() == old_ext_hash
+    system_ext_cil = root/'pbam00_system_ext_sepolicy.cil'
+    system_ext_cil.write_bytes(ext_new.read_bytes())
+    ext_hash = root/'pbam00_system_ext_sepolicy_and_mapping.sha256'
+    ext_hash.write_text(sha(ext_new.read_bytes()+ext_mapping)+'\n')
+    system_ext_payloads = {
+        'vendor/etc/selinux/'+system_ext_cil.name: 'system/system_ext/etc/selinux/system_ext_sepolicy.cil',
+        'vendor/etc/selinux/'+ext_hash.name: 'system/system_ext/etc/selinux/system_ext_sepolicy_and_mapping.sha256',
+    }
 version_genfs = read(base/'vendor/etc/selinux/genfs_labels_version.txt').decode().strip()
 policy_inputs = [base/'system/etc/selinux'/('plat_sepolicy_genfs_'+version_genfs+'.cil'),
  base/'system/etc/selinux/plat_sepolicy.cil',
- base/'system/system_ext/etc/selinux/system_ext_sepolicy.cil',
+ system_ext_cil,
  base/'system/product/etc/selinux/product_sepolicy.cil',
  base/'vendor/etc/selinux/plat_pub_versioned.cil',root/'vendor_sepolicy.cil',
  base/'system/etc/selinux/mapping'/(version+'.cil'),
@@ -89,12 +126,15 @@ assert b'hal_graphics_allocator_default' not in new_permissive.splitlines()
 for name in ('plat','system_ext','product'):
     part = 'system' if name == 'plat' else 'system/'+name
     src = base/part/'etc/selinux'/(name+'_sepolicy_and_mapping.sha256')
-    (root/('precompiled_sepolicy.'+name+'_sepolicy_and_mapping.sha256')).write_bytes(read(src))
+    (root/('precompiled_sepolicy.'+name+'_sepolicy_and_mapping.sha256')).write_bytes(
+        (root/'pbam00_system_ext_sepolicy_and_mapping.sha256').read_bytes()
+        if name == 'system_ext' and a.software_renderer else read(src))
 files = []
 for f in sorted(root.iterdir()):
     files.append(dict(path=str(f.relative_to(dest/'root')),bytes=f.stat().st_size,
         sha256=sha(f.read_bytes()),mode=0o644,context='u:object_r:sepolicy_file:s0'))
 manifest = dict(files=files,source=str(source),sources=[str(path) for path in sources],software_renderer=a.software_renderer,source_sha256=sha(extra),inputs_sha256=inputs,
+    system_ext_policy_payloads=system_ext_payloads,system_ext_baseline_cil_reproduced=a.software_renderer,
     baseline_vendor_cil_reproduced=True,neverallow_checks_enabled=True,permissive_domains_unchanged=True,
     note='Real policy for native ACK graphics; enforcing unchanged; boot-only overlay input.')
 (dest/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')

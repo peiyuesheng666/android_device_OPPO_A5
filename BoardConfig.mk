@@ -144,4 +144,5 @@ endif
 # LLVM JIT permissions apply only to the explicit CPU startup diagnostic.
 ifeq ($(PBAM00_ACK_GRAPHICS):$(PBAM00_ACK_SOFTWARE_RENDERER),true:true)
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/ack-software
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/ack-software-system-ext
 endif
