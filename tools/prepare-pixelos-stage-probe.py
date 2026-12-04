@@ -122,6 +122,10 @@ if a.kernel_out:
                 if snapshot_regs == dvfs_regs:
                     m['read_only_cpu_dvfs_snapshot'] = 'CPR voltage/speed fields, SAW and MEM_ACC; no writes'
                     apc = '/soc@0/spmi@200f000/pmic@1/apc-pmic-snapshot@2000'
+                    pmic = '/soc@0/spmi@200f000/pmic@1'
+                    assert get('-t','s',str(path),pmic,'compatible') == 'oppo,pbam00-pm8953-apc qcom,pm8953 qcom,spmi-pmic'
+                    assert get('-t','x',str(path),pmic,'reg') == '1 0'
+                    subprocess.run(['fdtput','-t','s',str(path),pmic,'compatible','qcom,pm8953','qcom,spmi-pmic'],check=True)
                     assert set(get('-p',str(path),apc).split()) == {'compatible','reg'}
                     assert get('-t','s',str(path),apc,'compatible') == 'oppo,pbam00-apc-pmic-snapshot'
                     assert get('-t','x',str(path),apc,'reg') == '2000'
