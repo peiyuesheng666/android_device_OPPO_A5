@@ -80,7 +80,9 @@ std::string ReclaimArchivedAckTraces(int cache) {
              suffix == "/upper/etc/selinux/precompiled_sepolicy.plat_sepolicy_and_mapping.sha256" ||
              suffix == "/upper/etc/selinux/precompiled_sepolicy.system_ext_sepolicy_and_mapping.sha256" ||
              suffix == "/upper/etc/selinux/precompiled_sepolicy.product_sepolicy_and_mapping.sha256") :
-            suffix == "/upper/lib64/hw/vulkan.lvp.so";
+            (suffix == "/upper/lib64/hw/vulkan.lvp.so" ||
+             suffix == "/upper/lib64/libgallium_dri.so" ||
+             suffix == "/upper/lib/libgallium_dri.so");
         if (++resource_count > 32 || resource_path.size() < hash_end ||
             resource_path.compare(0, prefix.size(), prefix) ||
             resource_path.substr(prefix.size(), 64).find_first_not_of("0123456789abcdef") != std::string::npos ||

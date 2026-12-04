@@ -16,7 +16,7 @@ ap.add_argument('--drm-atomic-debug', action='store_true', help='Enable driver/K
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
 ap.add_argument('--archived-cache', type=Path, help='Verified host tar archive; reclaim matching old 8MiB cache traces at first stage')
-ap.add_argument('--archived-cache-resources', type=Path, help='Host-verified cache resource TAR; reclaim exact obsolete Lavapipe ELF only')
+ap.add_argument('--archived-cache-resources', type=Path, help='Host-verified cache resource TAR; reclaim exact allowlisted obsolete renderer/policy files')
 ap.add_argument('--archived-bootlog', type=Path, help='Verified decode-bootlog archive directory; issue one exact old-bank ACK in first stage')
 ap.add_argument('--unlimited-kmsg', action='store_true',
                 help='Keep userspace shutdown/fatal diagnostics in kmsg for this ACK probe')
@@ -295,7 +295,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
             for member in saved:
                 if not member.isfile():
                     continue
-                assert re.fullmatch(r'a5-ack-graphics-[a-f0-9]{64}/upper/lib64/hw/vulkan\.lvp\.so|a5-ack-policy-[a-f0-9]{64}/upper/etc/selinux/(?:vendor_sepolicy\.cil|precompiled_sepolicy(?:\.(?:plat|system_ext|product)_sepolicy_and_mapping\.sha256)?)', member.name)
+                assert re.fullmatch(r'a5-ack-graphics-[a-f0-9]{64}/upper/(?:lib64/hw/vulkan\.lvp\.so|lib(?:64)?/libgallium_dri\.so)|a5-ack-policy-[a-f0-9]{64}/upper/etc/selinux/(?:vendor_sepolicy\.cil|precompiled_sepolicy(?:\.(?:plat|system_ext|product)_sepolicy_and_mapping\.sha256)?)', member.name)
                 assert 0 < member.size <= 128*1024*1024
                 plan.append(sha(saved.extractfile(member).read())+' '+str(member.size)+' '+member.name)
         assert 1 <= len(plan) <= 32 and len(set(plan)) == len(plan)
