@@ -90,10 +90,26 @@ bool StageAckLogcat(const std::string& dir) {
     android::base::unique_fd alias(open(target, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0755));
     char label[256];
     const ssize_t size = getxattr("/system/bin/logcat", "security.selinux", label, sizeof(label));
+    // A bind inherits the cache source's NOSUID restriction. Preserve the
+    // trusted system executable's real VFS flags on this one read-only bind;
+    // otherwise SELinux correctly refuses its normal logpersist transition.
+    std::string mounts;
+    unsigned long flags = 0;
+    bool found = false;
+    if (!android::base::ReadFileToString("/proc/mounts", &mounts, true)) return false;
+    for (const auto& line : android::base::Split(mounts, "\n")) {
+        const auto bits = android::base::Split(line, " ");
+        if (bits.size() < 4 || bits[1] != "/system") continue;
+        PbAm00OverlayMountOptions(bits[3].c_str(), flags);
+        found = true;
+        break;
+    }
+    if (!found || !(flags & MS_RDONLY) || (flags & MS_NOEXEC)) { errno = EINVAL; return false; }
     return executable >= 0 && alias >= 0 && size > 0 &&
         android::base::WriteFully(executable, pbam00_ack_logcat_start, pbam00_ack_logcat_end - pbam00_ack_logcat_start) &&
         fchmod(executable, 0755) == 0 && fsetxattr(executable, "security.selinux", label, size, 0) == 0 &&
-        fsync(executable) == 0 && mount(binary.c_str(), target, nullptr, MS_BIND, nullptr) == 0;
+        fsync(executable) == 0 && mount(binary.c_str(), target, nullptr, MS_BIND, nullptr) == 0 &&
+        mount(nullptr, target, nullptr, MS_BIND | MS_REMOUNT | flags, nullptr) == 0;
 }
 #endif
 
