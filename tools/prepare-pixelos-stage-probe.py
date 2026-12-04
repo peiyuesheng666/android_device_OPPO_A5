@@ -97,7 +97,7 @@ if a.kernel_out:
                 assert not get('-l', str(path), clock)
                 assert get('-t', 's', str(path), clock, 'compatible') == 'oppo,pbam00-cpu-clock-snapshot'
                 assert [int(v,16) for v in get('-t','x',str(path),clock,'reg').split()] == [
-                    0xb116000,0x14,0xb111050,8,0xb011050,8,0xb1d1050,8]
+                    0xb116000,0x1c,0xb111050,8,0xb011050,8,0xb1d1050,8]
                 subprocess.run(['fdtput','-r',str(path),clock],check=True)
                 m['read_only_cpu_clock_snapshot'] = True
             canonical = ['dtc', '-qqq', '-s', '-I', 'dtb', '-O', 'dtb']
