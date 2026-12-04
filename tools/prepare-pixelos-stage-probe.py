@@ -205,6 +205,36 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         subprocess.run([next(v for v in init_cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(init_object)],check=True)
         cc[-1:-1] = ['-DPBAM00_ACK_INIT_DIAGNOSTIC=1']
 
+    remounter_object = None
+    if a.graphics_bundle:
+        remounter_base = Path('out/soong/.intermediates/system/core/overlay_remounter/overlay_remounter/android_arm64_armv8-a_cortex-a53')
+        remounter_obj = remounter_base/'obj/system/core/overlay_remounter/overlay_remounter.o'
+        remounter_link = remounter_base/'unstripped/overlay_remounter'
+        remounter_commands = subprocess.check_output(['prebuilts/build-tools/linux-x86/bin/ninja', '-f', 'out/combined-custom_PBAM00.ninja', '-t', 'commands', '-s', str(remounter_obj), str(remounter_link)], text=True).splitlines()
+        assert len(remounter_commands) == 2
+        remounter_cc = shlex.split(remounter_commands[0])
+        assert remounter_cc.pop(0) == 'PWD=/proc/self/cwd'
+        remounter_cc[-1] = str(tools.parent/'src/bootinit/ack_overlay_remounter.cpp')
+        remounter_cc[-1:-1] = ['-Isystem/core/overlay_remounter']
+        remounter_cc[remounter_cc.index('-o')+1] = str(tmp/'remounter.o')
+        remounter_cc[remounter_cc.index('-MF')+1] = str(tmp/'remounter.d')
+        subprocess.run(remounter_cc, check=True)
+        remounter_ld = shlex.split(remounter_commands[1])
+        remounter_rsp = tmp/'remounter.rsp'
+        remounter_inputs = Path(str(remounter_link)+'.rsp').read_text()
+        assert remounter_inputs.split().count(str(remounter_obj)) == 1
+        remounter_rsp.write_text(remounter_inputs.replace(str(remounter_obj), str(tmp/'remounter.o')))
+        remounter_ld[remounter_ld.index('@'+str(remounter_link)+'.rsp')] = '@'+str(remounter_rsp)
+        remounter_ld[remounter_ld.index('-o')+1] = str(tmp/'remounter')
+        subprocess.run(remounter_ld, check=True)
+        subprocess.run([str(Path(remounter_ld[0]).parent/'llvm-strip'), '--strip-all', str(tmp/'remounter')], check=True)
+        m['ack_overlay_remounter_sha256'] = sha((tmp/'remounter').read_bytes())
+        assembly = tmp/'remounter.S'
+        assembly.write_text('.section .rodata.pbam00_ack_remounter,"a",@progbits\n.global pbam00_ack_remounter_start\n.global pbam00_ack_remounter_end\npbam00_ack_remounter_start:\n.incbin '+json.dumps(str(tmp/'remounter'))+'\npbam00_ack_remounter_end:\n.section .note.GNU-stack,"",@progbits\n')
+        remounter_object = tmp/'remounter-resource.o'
+        subprocess.run([next(v for v in remounter_cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(remounter_object)], check=True)
+        cc[-1:-1] = ['-DPBAM00_ACK_OVERLAY_REMOUNTER=1']
+
     graphics_object = None
     if a.graphics_bundle:
         bundle = a.graphics_bundle.resolve()
@@ -243,7 +273,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
     subprocess.run(cc[1:],check=True)
     ld = shlex.split(commands[1]); rsp = Path(str(link)+'.rsp').read_text()
     assert rsp.split().count(str(obj))==1
-    (tmp/'link.rsp').write_text(''.join(str(o)+' ' for o in [graphics_object, init_object] if o) + rsp.replace(str(obj),new_obj))
+    (tmp/'link.rsp').write_text(''.join(str(o)+' ' for o in [graphics_object, init_object, remounter_object] if o) + rsp.replace(str(obj),new_obj))
     ld[ld.index('@'+str(link)+'.rsp')]='@'+str(tmp/'link.rsp'); ld[ld.index('-o')+1]=str(tmp/'init')
     subprocess.run(ld,check=True)
     subprocess.run([str(Path(ld[0]).parent/'llvm-strip'),'--strip-all',str(tmp/'init')],check=True)

@@ -63,6 +63,23 @@ std::string AcknowledgeArchivedBootlog() {
 #endif
 }
 
+#ifdef PBAM00_ACK_OVERLAY_REMOUNTER
+extern "C" const unsigned char pbam00_ack_remounter_start[];
+extern "C" const unsigned char pbam00_ack_remounter_end[];
+bool StageAckRemounter(const std::string& dir) {
+    const std::string binary = dir + "/ack-remounter";
+    constexpr char target[] = "/system/xbin/overlay_remounter";
+    android::base::unique_fd executable(open(binary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0755));
+    char label[256];
+    ssize_t size = getxattr(target, "security.selinux", label, sizeof(label));
+    if (executable < 0 || size <= 0 || !android::base::WriteFully(executable, pbam00_ack_remounter_start,
+            pbam00_ack_remounter_end - pbam00_ack_remounter_start) || fchmod(executable, 0755) ||
+        fsetxattr(executable, "security.selinux", label, size, 0) || fsync(executable) ||
+        mount(binary.c_str(), target, nullptr, MS_BIND, nullptr)) return false;
+    return unlink(binary.c_str()) == 0;
+}
+#endif
+
 #ifdef PBAM00_ACK_INIT_DIAGNOSTIC
 extern "C" const unsigned char pbam00_ack_init_start[];
 extern "C" const unsigned char pbam00_ack_init_end[];
@@ -102,6 +119,9 @@ void PrepareAckStage() {
         !S_ISBLK(device.st_mode) || mounted.st_dev != device.st_rdev ||
         !android::base::ReadFileToString("/sys/class/block/mmcblk0p33/uevent", &board) ||
         board.find("\nPARTNAME=cache\n") == std::string::npos || mkdir(dir.c_str(), 0700)) return;
+#ifdef PBAM00_ACK_OVERLAY_REMOUNTER
+    const bool remounter_ready = StageAckRemounter(dir);
+#endif
 #ifdef PBAM00_ACK_INIT_DIAGNOSTIC
     const bool policy_logger_ready = StageAckPolicyLogger(dir);
 #endif
@@ -128,6 +148,9 @@ void PrepareAckStage() {
     std::string report = cache_fd >= 0 ? ReclaimArchivedAckTraces(cache_fd) : "cache archive open failed\n";
 #ifdef PBAM00_ACK_INIT_DIAGNOSTIC
     report += policy_logger_ready ? "diagnostic init and durable policy logger staged\n" : "diagnostic policy logger staging failed\n";
+#endif
+#ifdef PBAM00_ACK_OVERLAY_REMOUNTER
+    report += remounter_ready ? "A5 overlay remounter VFS flag adapter staged\n" : "A5 overlay remounter staging failed\n";
 #endif
     report += AcknowledgeArchivedBootlog();
     if (!PrepareAckGraphics(report)) {
