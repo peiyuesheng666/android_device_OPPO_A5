@@ -258,9 +258,19 @@ if a.kernel_out:
                 assert 'dma-names' not in get('-p', str(path), bus).split()
                 assert set(get('-p', str(path), touch).split()) == {
                     'compatible', 'reg', 'interrupt-parent', 'interrupts',
-                    'pinctrl-names', 'pinctrl-0', 'touchscreen-size-x', 'touchscreen-size-y'}
+                    'pinctrl-names', 'pinctrl-0', 'touchscreen-size-x', 'touchscreen-size-y', 'panel'}
                 assert not get('-l', str(path), touch)
                 assert get('-t', 's', str(path), touch, 'compatible') == 'oppo,pbam00-s6d7at0'
+                panel = '/soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0'
+                assert 'CONFIG_DRM_PANEL=y' in config
+                assert touch_hex(touch, 'panel') == [0x6000a]
+                assert touch_hex(panel, 'phandle') == [0x6000a]
+                assert get('-t', 's', str(path), panel, 'compatible') == 'oppo,a5-boe-lsi7at0'
+                assert get('-t', 's', str(path), '/__symbols__', 'a5_incell_panel') == panel
+                # This exact reference is the only new display-tree delta.
+                # The canonical hash below still validates every panel setting.
+                subprocess.run(['fdtput', '-d', str(path), panel, 'phandle'], check=True)
+                subprocess.run(['fdtput', '-d', str(path), '/__symbols__', 'a5_incell_panel'], check=True)
                 for prop, expected in [('reg', [0x48]), ('interrupts', [65, 8]),
                                        ('touchscreen-size-x', [720]), ('touchscreen-size-y', [1520]),
                                        ('pinctrl-0', [0x60001])]:
@@ -284,7 +294,7 @@ if a.kernel_out:
                 subprocess.run(['fdtput', '-t', 's', str(path), bus, 'status', 'disabled'], check=True)
                 subprocess.run(['fdtput', '-t', 'x', str(path), bus, 'dmas', '5c', '8', '5c', '9'], check=True)
                 subprocess.run(['fdtput', '-t', 's', str(path), bus, 'dma-names', 'tx', 'rx'], check=True)
-                m['touchscreen_board'] = 'PBAM00 S6D7AT0 AC7A70, QUP3 PIO/0x48, GPIO65 low IRQ, 720x1520; incell handoff retained'
+                m['touchscreen_board'] = 'PBAM00 S6D7AT0 AC7A70, QUP3 PIO/0x48, GPIO65 low IRQ, 720x1520; DRM panel follower owns initialization after shared reset'
             if 'CONFIG_BATTERY_OPPO_A5_PMI632=y' in config:
                 assert 'CONFIG_OPPO_A5_ADC5=y' in config
                 assert b'PBAM00 physical battery:' in image
