@@ -21,3 +21,9 @@ allow gpu_sphal_domain hal_graphics_allocator_default_tmpfs:file { getattr read 
 # init invokes the real toolbox domain to label the render node after coldboot.
 allow toolbox graphics_device:chr_file { getattr relabelfrom };
 allow toolbox gpu_device:chr_file relabelto;
+# Mesa enumerates /dev/dri rather than opening a hard-coded render node.
+# Label only that directory; never grant listing of generic /dev directories.
+type pbam00_dri_dir, dev_type;
+allow gpu_sphal_domain pbam00_dri_dir:dir { getattr open read search };
+allow toolbox device:dir relabelfrom;
+allow toolbox pbam00_dri_dir:dir relabelto;

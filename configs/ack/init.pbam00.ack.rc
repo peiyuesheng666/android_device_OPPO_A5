@@ -17,4 +17,5 @@ on early-init && property:ro.hardware.gralloc=minigbm_msm
 # The inherited QCOM policy labels upstream renderD128 as a KMS device.
 # Run after coldboot, before application rendering. The card0 KMS label stays.
 on init && property:ro.hardware.gralloc=minigbm_msm
+    exec -- /system/bin/chcon u:object_r:pbam00_dri_dir:s0 /dev/dri
     exec -- /system/bin/chcon u:object_r:gpu_device:s0 /dev/dri/renderD128

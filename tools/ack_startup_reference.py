@@ -17,10 +17,15 @@ def verify(current, reference, cmdline, early_rc):
         old = "    # drv_get_os_option checks this environment name before Android properties.\n    # MDP5 rejects the UBWC modifier on the actual A5 primary plane.\n    export vendor.minigbm.debug nocompression\n"
         if key == 'ack_early_adb_rc_sha256' and current.get('graphics_renderer') == 'freedreno-gles':
             assert early_rc.count(moved) == 1, 'unexpected GLES init scope'
-            legacy = early_rc.replace(moved, old)
+            directory_label = "    exec -- /system/bin/chcon u:object_r:pbam00_dri_dir:s0 /dev/dri\n"
+            assert early_rc.count(directory_label) <= 1
+            if directory_label in early_rc:
+                assert 'on init && property:ro.hardware.gralloc=minigbm_msm\n' + directory_label in early_rc, 'unexpected DRM directory action'
+            legacy = early_rc.replace(moved, old).replace(directory_label, '')
             digest = lambda text: hashlib.sha256(text.encode()).hexdigest()
             assert digest(early_rc) == current[key] and digest(legacy) == reference[key], 'unrelated GLES init changes'
             changes.append('linear scanout scope: LVP -> minigbm')
+            if directory_label in early_rc: changes.append('label exact /dev/dri directory for Mesa enumeration')
         else:
             raise AssertionError('startup reference differs: ' + key)
     return changes
