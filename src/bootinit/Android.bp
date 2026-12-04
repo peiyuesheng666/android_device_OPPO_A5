@@ -57,3 +57,28 @@ pbam00_first_stage_prebuilt {
     ramdisk: true,
     required: ["adb_debug.prop"],
 }
+
+// The platform implementation is included by the A5 adapter. Only explicit
+// ACK graphics products select this executable at the standard system path.
+cc_binary {
+    name: "overlay_remounter.pbam00",
+    stem: "overlay_remounter",
+    overrides: ["overlay_remounter"],
+    srcs: ["ack_overlay_remounter.cpp"],
+    include_dirs: ["system/core/overlay_remounter"],
+    cflags: ["-D_FILE_OFFSET_BITS=64", "-Wall", "-Werror"],
+    static_libs: ["libbase", "liblog"],
+    system_shared_libs: [],
+    static_executable: true,
+    install_in_xbin: true,
+}
+
+// One real platform reader per bounded tail. Crash output is synchronous;
+// general output is committed at most 100 ms after a write.
+cc_binary {
+    name: "pbam00-ack-logcat",
+    srcs: ["ack_logcat.cpp"],
+    cflags: ["-Wall", "-Werror"],
+    static_executable: true,
+    system_shared_libs: [],
+}

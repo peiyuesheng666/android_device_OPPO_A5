@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PBAM00 wcn36xx lacks randomized scan addresses. The current Java
+         migration treats nl80211 feature indices as masks and wrongly requests
+         RANDOM_ADDR (EOPNOTSUPP). Real wificond checks the proper feature mask. -->
+    <bool name="config_wificondMigrationEnabled">false</bool>
+</resources>

@@ -4,7 +4,7 @@
 # A5 sets descriptors/PIDs first; common init remains the sole binder.
 on early-init
     setprop sys.usb.configfs 1
-    setprop sys.usb.controller 7000000.dwc3
+    setprop sys.usb.controller 7000000.usb
     setprop sys.usb.ffs.aio_compat 1
 
 on init

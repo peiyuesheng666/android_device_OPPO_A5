@@ -24,6 +24,7 @@ PRODUCT_PACKAGES += libpbam00_tftp_qrtr
 PRODUCT_PACKAGES += libion
 $(call inherit-product, vendor/oppo/PBAM00/audio-dsp/PBAM00-audio-dsp.mk)
 PRODUCT_PACKAGES += libpbam00_perfrelease
+PRODUCT_PACKAGES += libpbam00_wcn36xx_loader
 PRODUCT_PACKAGES += libpbam00_camera_algo libpbam00_camera_binder_global
 $(call inherit-product, vendor/oppo/PBAM00/camera/PBAM00-camera.mk)
 # The stock camera stabilizer uses the stable ASensor/ALooper NDK API.
@@ -188,3 +189,9 @@ PRODUCT_PACKAGES := $(filter-out \
 
 # A5 boot-only persistent metadata setup before platform SELinux setup.
 PRODUCT_PACKAGES += init_first_stage
+
+# Optional native ACK DRM stack, selected after all downstream package rules.
+$(call inherit-product, $(LOCAL_PATH)/configs/ack/graphics.mk)
+$(call inherit-product, $(LOCAL_PATH)/configs/ack/audio.mk)
+
+$(call inherit-product, $(LOCAL_PATH)/configs/ack/wifi.mk)

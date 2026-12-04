@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# ACK exposes real DRM nodes with the QCOM graphics_device labels. minigbm
+# must open the render and primary nodes to query and allocate DRM buffers.
+allow hal_graphics_allocator_default graphics_device:chr_file { getattr open read write ioctl map };
+# DRM core and driver ioctls use the DRM (0x64) command family.
+allowxperm hal_graphics_allocator_default graphics_device:chr_file ioctl { 0x6400-0x64ff };
+
+# minigbm returns its memfd metadata region alongside the DRM buffer FD.
+# Mapper clients must map that shared region to import the real buffer.
+allow hal_graphics_allocator_client hal_graphics_allocator_default_tmpfs:file { getattr read write map };
+
+# Mapper4 is loaded into bootanim and opens the real DRM render/primary nodes.
+allow bootanim graphics_device:chr_file { getattr open read write ioctl map };
+allowxperm bootanim graphics_device:chr_file ioctl { 0x6400-0x64ff };
+
+# Minigbm reserved-region FDs are shared with application mapper clients.
+# Their inode is created by the allocator at s0, while apps carry MCS levels.
+typeattribute hal_graphics_allocator_default_tmpfs mlstrustedobject;
+allow gpu_sphal_domain hal_graphics_allocator_default_tmpfs:file { getattr read write map };
+
+# init invokes the real toolbox domain to label the render node after coldboot.
+allow toolbox graphics_device:chr_file { getattr relabelfrom };
+allow toolbox gpu_device:chr_file relabelto;
+# Mesa enumerates /dev/dri rather than opening a hard-coded render node.
+# Label only that directory; never grant listing of generic /dev directories.
+type pbam00_dri_dir, dev_type;
+allow gpu_sphal_domain pbam00_dri_dir:dir { getattr open read search };
+allow toolbox device:dir relabelfrom;
+allow toolbox pbam00_dri_dir:dir { relabelto search };

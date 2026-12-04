@@ -320,6 +320,11 @@ for rc in sorted((stock / 'etc/init').glob('*.rc')):
                     continue
                 options.add(option)
             lines.append(line.replace('oem_2901', '2901'))
+        if (first[1] == 'keymaster-3-0' and
+                executable == '/vendor/bin/hw/android.hardware.keymaster@3.0-service-qti'):
+            interface = 'interface android.hardware.keymaster@3.0::IKeymasterDevice default'
+            if not any(line.split() == interface.split() for line in lines):
+                lines.append('    ' + interface)
         if executable == '/vendor/bin/hw/android.hardware.wifi@1.0-service':
             if any(line.strip().startswith('capabilities ') for line in lines):
                 raise SystemExit('Review changed stock Wi-Fi service capabilities')

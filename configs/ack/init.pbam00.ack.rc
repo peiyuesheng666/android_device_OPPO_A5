@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# Bring authenticated diagnostic ADB up once its APEX is available. Leave
+# framework USB management and all authentication/root settings unchanged.
+# Install under system/etc/init: vendor_init cannot read framework apexd.status.
+on property:apexd.status=ready && property:ro.debuggable=1 && property:sys.usb.configfs=1
+    setprop sys.usb.config adb
+
+# CPU-only diagnostic: avoid eagerly compiling unused shaders before the first
+# frame. Keep on-demand shader compilation and the hardware Vulkan path intact.
+on early-init && property:ro.hardware.vulkan=lvp
+    setprop service.sf.prime_shader_cache false
+
+# MDP5 rejects UBWC scanout for both hardware and software rendering.
+on early-init && property:ro.hardware.gralloc=minigbm_msm
+    export vendor.minigbm.debug nocompression
+
+# The inherited QCOM policy labels upstream renderD128 as a KMS device.
+# Run after coldboot, before application rendering. The card0 KMS label stays.
+on init && property:ro.hardware.gralloc=minigbm_msm
+    exec -- /system/bin/chcon u:object_r:pbam00_dri_dir:s0 /dev/dri
+    exec -- /system/bin/chcon u:object_r:gpu_device:s0 /dev/dri/renderD128
+
+# The installed Light AIDL service discovers panel0-backlight and reads its
+# max_brightness. Grant its system UID access before HAL startup.
+on post-fs-data
+    chown system system /sys/class/backlight/panel0-backlight/brightness
+    chmod 0660 /sys/class/backlight/panel0-backlight/brightness

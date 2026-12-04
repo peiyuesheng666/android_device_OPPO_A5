@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# udmabuf_device is a platform-private type, so the explicit CPU diagnostic
+# grants belong in this A5 system_ext policy rather than the vendor policy.
+allow gpu_sphal_domain udmabuf_device:chr_file { getattr open read write ioctl map };
+allowxperm gpu_sphal_domain udmabuf_device:chr_file ioctl { 0x7542 0x7543 };

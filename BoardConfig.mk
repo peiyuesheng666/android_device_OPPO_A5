@@ -52,11 +52,11 @@ BOARD_MKBOOTIMG_ARGS += --header_version 0 --kernel_offset 0x00008000
 BOARD_MKBOOTIMG_ARGS += --ramdisk_offset 0x01000000 --second_offset 0x00f00000 --tags_offset 0x00000100
 BOARD_KERNEL_CMDLINE := console=ttyMSM0,115200,n8 androidboot.console=ttyMSM0 androidboot.hardware=qcom androidboot.bootdevice=7824900.sdhci
 BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/firmware sdhci_msm.bus_mode=4 pstore.compress=none
-BOARD_KERNEL_CMDLINE += ramoops.mem_address=0x91400000 ramoops.mem_size=0x100000 ramoops.record_size=0x20000 ramoops.dump_oops=1
+BOARD_KERNEL_CMDLINE += ramoops.mem_address=0x93f00000 ramoops.mem_size=0x100000 ramoops.record_size=0x20000 ramoops.dump_oops=1
 # Match the A5 DT fallback, including the driver's previously implicit defaults.
 BOARD_KERNEL_CMDLINE += ramoops.ftrace_size=0x1000 ramoops.ecc=0 ramoops.mem_type=0
-# Keep persistent logs, but do not arm the removed automatic recovery watchdog.
-BOARD_KERNEL_CMDLINE += ramoops.console_size=0x20000 ramoops.pmsg_size=0x20000 a5logpart=1 a5bootguard=0 panic=5 oops=panic
+# Explicit A5 80-second boot deadline; sys.boot_completed disarms it.
+BOARD_KERNEL_CMDLINE += ramoops.console_size=0x20000 ramoops.pmsg_size=0x20000 a5logpart=1 a5bootguard=80 panic=5 oops=panic
 
 BOARD_FLASH_BLOCK_SIZE := 131072
 BOARD_BOOTIMAGE_PARTITION_SIZE := 67108864
@@ -82,7 +82,9 @@ include $(DEVICE_PATH)/recovery/BoardConfigRecovery.mk
 DEVICE_MANIFEST_FILE := vendor/oppo/PBAM00/hardware-manifest.xml
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/vintf/audio-manifest.xml
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/interfaces/radio/ims-radio-manifest.xml
+ifneq ($(PBAM00_ACK_GRAPHICS),true)
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/src/graphics4/manifest.xml
+endif
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(DEVICE_PATH)/configs/vintf/framework-compatibility-matrix.xml
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 # C17 uses hal_imsrtp as a platform attribute. Keep the A5 vendor process
@@ -107,6 +109,8 @@ BOARD_ROOT_EXTRA_SYMLINKS += /vendor/firmware_mnt:firmware /vendor/dsp:dsp
 BOARD_HAS_QCOM_WLAN := true
 BOARD_WLAN_DEVICE := qcwcn
 BOARD_WPA_SUPPLICANT_DRIVER := NL80211
+# Select the real QCA callback library; an unset value compiles driver_cmd out.
+BOARD_WPA_SUPPLICANT_PRIVATE_LIB := //hardware/qcom-caf/wlan/qcwcn:lib_driver_cmd_qcwcn
 BOARD_HOSTAPD_DRIVER := NL80211
 WPA_SUPPLICANT_VERSION := VER_0_8_X
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
@@ -133,3 +137,14 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/shared
 # The formal system image merges root_dir; supply the metadata mount point
 # for PixelOS as well as the boot ramdisk. C17 system is unchanged.
 BOARD_ROOT_EXTRA_FOLDERS += metadata
+
+# Native minigbm uses ACK DRM; keep these grants out of the 4.19 product.
+ifeq ($(PBAM00_ACK_GRAPHICS),true)
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/ack
+endif
+
+# LLVM JIT permissions apply only to the explicit CPU startup diagnostic.
+ifeq ($(PBAM00_ACK_GRAPHICS):$(PBAM00_ACK_SOFTWARE_RENDERER),true:true)
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/ack-software
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/ack-software-system-ext
+endif

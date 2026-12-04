@@ -1,4 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
+# Parallelize the complete sysfs labeling pass on PBAM00.
+parallel_restorecon enabled
+parallel_restorecon_dir /sys
+parallel_restorecon_dir /sys/module
+parallel_restorecon_dir /sys/devices
+parallel_restorecon_dir /sys/devices/virtual
+
+# A.35 librpmb opens the MMC RPMB character device under /dev/block.
+subsystem mmc_rpmb
+    devname uevent_devpath
+    dirname /dev/block
+
 # PBAM00 A.35 graphics nodes; do not import the stock diagnostic permissions.
 /dev/kgsl-3d0      0666 system system
 /dev/ion           0664 system system

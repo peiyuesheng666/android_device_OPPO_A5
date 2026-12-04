@@ -8,3 +8,5 @@ $(call intermediates-dir-for,PACKAGING,recovery)/ramdisk_files-timestamp: \
     $(LOCAL_PATH)/recovery/prebuilt/Image.gz-dtb
 $(PRODUCT_OUT)/recovery.img: $(LOCAL_PATH)/recovery/prebuilt/Image.gz-dtb
 endif
+
+include $(LOCAL_PATH)/configs/ack/freedreno.mk

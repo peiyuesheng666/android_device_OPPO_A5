@@ -153,7 +153,7 @@ with zipfile.ZipFile(args.package) as z:
                 errors.append('Packaged kernel differs from recorded compiled kernel')
             cmdline = (boot[64:576].split(b'\0', 1)[0] + b' ' +
                        boot[608:1632].split(b'\0', 1)[0]).decode(errors='replace').strip()
-            for token in ('a5logpart=1', 'a5bootguard=0'):
+            for token in ('a5logpart=1', 'a5bootguard=80'):
                 if token not in cmdline.split():
                     errors.append('Required boot argument missing: ' + token)
             ramdisk_start = ((page_size + kernel_size + page_size - 1) // page_size) * page_size

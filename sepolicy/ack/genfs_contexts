@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# libdrm reads the MDP platform device OF identity for both DRM nodes.
+# Verified through /sys/dev/char/226:128/device on PBAM00 ACK.
+genfscon sysfs /devices/platform/soc@0/1a00000.display-subsystem/1a01000.display-controller/uevent u:object_r:sysfs_gpu:s0
+
+# Real PBAM00 ACK QGauge paths, verified via power_supply class symlinks.
+genfscon sysfs /devices/platform/soc@0/200f000.spmi/spmi-0/0-02/200f000.spmi:pmic@2:fuel-gauge@4800/power_supply/battery u:object_r:sysfs_battery_supply:s0
+genfscon sysfs /devices/platform/soc@0/200f000.spmi/spmi-0/0-02/200f000.spmi:pmic@2:fuel-gauge@4800/power_supply/usb u:object_r:sysfs_usb_supply:s0
+
+# PBAM00 BOE panel DCS backlight (verified MIPI-DSI parent on ACK).
+genfscon sysfs /devices/platform/soc@0/1a00000.display-subsystem/1a94000.dsi/1a94000.dsi.0/backlight/panel0-backlight u:object_r:sysfs_leds:s0
