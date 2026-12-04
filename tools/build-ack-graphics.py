@@ -54,7 +54,7 @@ modules = [
     ('external/libdrm/libdrm', 'libdrm.so', 'lib', 32),
 ]
 if a.software_renderer:
-    modules.append(('external/swiftshader/src/vulkan.pastel', 'vulkan.pastel.so', 'lib64/hw', 64))
+    modules.append(('external/mesa3d/src/gallium/targets/lavapipe/vulkan.lvp', 'vulkan.lvp.so', 'lib64/hw', 64))
 selected = [(find_target(mod, leaf, bits), directory+'/'+leaf, bits) for mod, leaf, directory, bits in modules]
 # Serialize graph mutations/builds with the existing full-build entry.
 import fcntl
@@ -149,9 +149,9 @@ texts['etc/vintf/manifest.xml'] = ET.tostring(manifest, encoding='unicode')+'\n'
 props = (base/'vendor/build.prop').read_text()
 values = {'ro.hardware.gralloc': 'minigbm_msm', 'ro.hardware.hwcomposer': 'drm'}
 if a.software_renderer:
-    # Match configs/ack/graphics.mk: the CPU Vulkan diagnostic must not
-    # fall back to SkiaGL/ANGLE Android-buffer texture import.
-    values.update({'ro.hardware.egl': 'angle', 'ro.hardware.vulkan': 'pastel',
+    # Match configs/ack/graphics.mk. Lavapipe implements sync-FD semaphore
+    # import/export required by RenderEngine; SwiftShader does not.
+    values.update({'ro.hardware.egl': 'angle', 'ro.hardware.vulkan': 'lvp',
                    'debug.renderengine.backend': 'skiavkthreaded'})
 lines = [line for line in props.splitlines() if line.partition('=')[0] not in values]
 texts['build.prop'] = '\n'.join(lines+[key+'='+value for key, value in values.items()])+'\n'
@@ -160,7 +160,7 @@ for rel, content in texts.items():
     src.write_text(content)
     add(src, rel, 0, 'u:object_r:vendor_configs_file:s0' if rel.startswith('etc/') else 'u:object_r:vendor_file:s0')
 (dest/'text-input').unlink()
-index = {'renderer': 'swiftshader-diagnostic' if a.software_renderer else 'external',
+index = {'renderer': 'lavapipe-diagnostic' if a.software_renderer else 'external',
          'modules': modules, 'files': list(entries.values()), 'resolved_dependencies': resolved,
          'note': 'CPU renderer and 64-bit Vulkan are bring-up only; GPU and 32-bit renderer acceptance pending.'}
 (dest/'manifest.json').write_text(json.dumps(index, indent=2)+'\n')

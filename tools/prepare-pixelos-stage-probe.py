@@ -256,7 +256,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
             assert all(e['path'].startswith('vendor/etc/selinux/') for e in files)
             assert {e['path'] for e in files} >= {'vendor/etc/selinux/precompiled_sepolicy', 'vendor/etc/selinux/vendor_sepolicy.cil'}
         assert 1 <= len(files) <= 96
-        blob = bytearray(b'A5GFX001' + struct.pack('<II', len(files), int(graphics_manifest.get('renderer') == 'swiftshader-diagnostic')))
+        blob = bytearray(b'A5GFX001' + struct.pack('<II', len(files), int(graphics_manifest.get('renderer') in ('swiftshader-diagnostic', 'lavapipe-diagnostic'))))
         seen = set()
         for entry in files:
             path = entry['path']

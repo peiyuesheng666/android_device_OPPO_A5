@@ -114,7 +114,7 @@ bool PrepareAckResource(const unsigned char* cursor, const unsigned char* end,
     }
     if (fsync(stored_fd) || syncfs(cache)) return false;
     report += "native ACK " + std::string(kind) + " ext4 xattrs staged, files=" + std::to_string(files.size()) +
-        (renderer ? "; SwiftShader CPU diagnostic, GPU unverified\n" : "; external renderer\n");
+        (renderer ? "; CPU renderer diagnostic, GPU unverified\n" : "; external renderer\n");
     return true;
 }
 bool PrepareAckGraphics(std::string& report) {

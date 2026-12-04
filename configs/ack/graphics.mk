@@ -12,9 +12,10 @@ PRODUCT_COPY_FILES := $(filter-out $(LOCAL_PATH)/rootdir/init.pbam00.display.rc:
 PRODUCT_VENDOR_PROPERTIES := $(filter-out ro.hardware.egl=% ro.hardware.gralloc=% ro.hardware.hwcomposer=%,$(PRODUCT_VENDOR_PROPERTIES))
 PRODUCT_VENDOR_PROPERTIES += ro.hardware.gralloc=minigbm_msm ro.hardware.hwcomposer=drm
 # CPU rendering is an explicit startup diagnostic, never a GPU acceptance claim.
+# RenderEngine needs sync-FD semaphore import/export, implemented by Lavapipe.
 ifeq ($(PBAM00_ACK_SOFTWARE_RENDERER),true)
-PRODUCT_PACKAGES += vulkan.pastel libEGL_angle libGLESv2_angle
-PRODUCT_VENDOR_PROPERTIES += ro.hardware.egl=angle ro.hardware.vulkan=pastel
+PRODUCT_PACKAGES += vulkan.lvp libEGL_angle libGLESv2_angle
+PRODUCT_VENDOR_PROPERTIES += ro.hardware.egl=angle ro.hardware.vulkan=lvp
 PRODUCT_SYSTEM_PROPERTIES += debug.renderengine.backend=skiavkthreaded
 endif
 endif
