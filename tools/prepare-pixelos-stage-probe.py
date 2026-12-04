@@ -105,11 +105,13 @@ if a.kernel_out:
                 m['read_only_cpu_clock_snapshot'] = True
             if a.cpu_boot_clock:
                 clock = '/soc@0/cpu-boot-clock@b011050'
-                assert set(get('-p', str(path), clock).split()) == {'compatible', 'reg', 'clocks', 'clock-names'}
+                assert set(get('-p', str(path), clock).split()) == {'compatible', 'reg', 'clocks', 'clock-names', 'oppo,c1-syscon'}
                 assert not get('-l', str(path), clock)
                 assert get('-t','s',str(path),clock,'compatible') == 'oppo,pbam00-cpu-boot-clock'
                 assert get('-t','s',str(path),clock,'clock-names') == 'aux'
                 assert [int(v,16) for v in get('-t','x',str(path),clock,'reg').split()] == [0xb011050,12,0xb111050,12]
+                apcs_phandle = int(get('-t','x',str(path),'/soc@0/mailbox@b011000','phandle'),16)
+                assert int(get('-t','x',str(path),clock,'oppo,c1-syscon'),16) == apcs_phandle
                 gcc_phandle = int(get('-t','x',str(path),'/soc@0/clock-controller@1800000','phandle'),16)
                 # GPLL0 is clock index176 in the actual msm8953 clock binding.
                 assert [int(v,16) for v in get('-t','x',str(path),clock,'clocks').split()] == [gcc_phandle,176]
