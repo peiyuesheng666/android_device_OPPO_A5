@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 // A5 CPU-renderer adapter: AHB images learn the real gralloc layout at bind.
-// Keep Mesa's normal binding and ANB path, including actual memory imports.
+// Preserve real imports; apply gralloc layouts to AHB binds and deferred ANB aliases.
 #include "lvp_private.h"
 #include "vk_android.h"
 #include "frontend/winsys_handle.h"
 #include "util/u_inlines.h"
 #include <drm_fourcc.h>
+#include <sys/system_properties.h>
+#include "util/log.h"
 
 VKAPI_ATTR VkResult VKAPI_CALL
 __real_lvp_BindImageMemory2(VkDevice device, uint32_t count,
@@ -87,12 +89,32 @@ __wrap_lvp_BindImageMemory2(VkDevice handle, uint32_t count,
       VK_FROM_HANDLE(lvp_device_memory, mem, infos[i].memory);
       VK_FROM_HANDLE(lvp_image, image, infos[i].image);
       VkResult bound = VK_SUCCESS;
+      char trace[PROP_VALUE_MAX] = {0};
+      __system_property_get("debug.pbam00.ack.ahb_layout", trace);
+      const bool tracing = trace[0] == '1';
+      uint64_t before = 0, after = 0;
+      if (tracing && image->planes[0].bo)
+         device->pscreen->resource_get_param(device->pscreen, NULL,
+            image->planes[0].bo, 0, 0, 0, PIPE_RESOURCE_PARAM_STRIDE, 0, &before);
       if (mem && mem->vk.ahardware_buffer &&
           !vk_image_is_android_native_buffer(&image->vk))
          bound = pbam00_ahb_layout(device, image, mem,
                                  infos[i].memoryOffset + image->offset);
       if (bound == VK_SUCCESS)
          bound = __real_lvp_BindImageMemory2(handle, 1, &infos[i]);
+      if (tracing) {
+         static unsigned traced;
+         if (__atomic_fetch_add(&traced, 1, __ATOMIC_RELAXED) < 128) {
+            if (image->planes[0].bo)
+               device->pscreen->resource_get_param(device->pscreen, NULL,
+                  image->planes[0].bo, 0, 0, 0, PIPE_RESOURCE_PARAM_STRIDE, 0, &after);
+            mesa_logi("PBAM00_AHB image=%p %ux%u format=%u ahb=%p anb=%u pitch=%llu->%llu result=%d",
+                      (void *)image, image->vk.extent.width, image->vk.extent.height,
+                      image->vk.format, mem ? mem->vk.ahardware_buffer : NULL,
+                      vk_image_is_android_native_buffer(&image->vk),
+                      (unsigned long long)before, (unsigned long long)after, bound);
+         }
+      }
       const VkBindMemoryStatus *status =
          vk_find_struct_const(&infos[i], BIND_MEMORY_STATUS);
       if (status)
@@ -100,5 +122,48 @@ __wrap_lvp_BindImageMemory2(VkDevice handle, uint32_t count,
       if (bound != VK_SUCCESS)
          result = bound;
    }
+   return result;
+}
+
+// ANB aliases are created before the gralloc handle is known. Mesa reconstructs
+// their create info at bind, but the image retains NATIVE_ALIAS (not NATIVE), so
+// lvp_image_init's native-buffer check skips its pitch lookup. Supply the same
+// verified linear layout through its existing explicit-modifier path instead.
+VkResult
+__real_lvp_image_init(struct lvp_device *device, struct lvp_image *image,
+                      const VkImageCreateInfo *info);
+VkResult
+__wrap_lvp_image_init(struct lvp_device *device, struct lvp_image *image,
+                      const VkImageCreateInfo *info);
+
+VkResult
+__wrap_lvp_image_init(struct lvp_device *device, struct lvp_image *image,
+                      const VkImageCreateInfo *info)
+{
+   if (!vk_image_is_android_native_buffer_alias(&image->vk) ||
+       !vk_find_struct_const(info->pNext, NATIVE_BUFFER_ANDROID))
+      return __real_lvp_image_init(device, image, info);
+
+   VkImageDrmFormatModifierExplicitCreateInfoEXT modifier;
+   VkSubresourceLayout layouts[LVP_MAX_PLANE_COUNT];
+   VkResult result = vk_android_get_anb_layout(info, &modifier, layouts,
+                                               LVP_MAX_PLANE_COUNT);
+   if (result != VK_SUCCESS)
+      return result;
+   if (modifier.drmFormatModifier != DRM_FORMAT_MOD_LINEAR ||
+       !modifier.drmFormatModifierPlaneCount)
+      return VK_ERROR_FORMAT_NOT_SUPPORTED;
+
+   VkImageCreateInfo explicit_info = *info;
+   modifier.pNext = info->pNext;
+   explicit_info.pNext = &modifier;
+   explicit_info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
+   result = __real_lvp_image_init(device, image, &explicit_info);
+   char trace[PROP_VALUE_MAX] = {0};
+   __system_property_get("debug.pbam00.ack.ahb_layout", trace);
+   if (trace[0] == '1')
+      mesa_logi("PBAM00_ANB_ALIAS %ux%u pitch=%llu result=%d",
+                info->extent.width, info->extent.height,
+                (unsigned long long)layouts[0].rowPitch, result);
    return result;
 }

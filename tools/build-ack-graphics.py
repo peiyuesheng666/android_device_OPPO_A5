@@ -139,7 +139,7 @@ for target, rel, bits in selected:
             layout_cc[layout_cc.index('-MF')+1] = str(temp/'ahb-layout.d')
             subprocess.run(layout_cc, check=True)
             ld[1:1] = [str(temp/'loader.o'), str(temp/'ahb-layout.o'),
-                       '-Wl,--wrap=lvp_BindImageMemory2']
+                       '-Wl,--wrap=lvp_BindImageMemory2', '-Wl,--wrap=lvp_image_init']
             ld[ld.index('-o')+1] = str(temp/'vulkan.lvp.so')
             subprocess.run(ld, check=True)
             add(temp/'vulkan.lvp.so', rel, bits)

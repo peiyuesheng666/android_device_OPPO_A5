@@ -9,11 +9,11 @@ cc_library_shared {
         "external/mesa3d/src/gallium/auxiliary/pipe-loader",
         "external/mesa3d/src/gallium/frontends/lavapipe",
     ],
-    ldflags: ["-Wl,--wrap=lvp_BindImageMemory2"],
+    ldflags: ["-Wl,--wrap=lvp_BindImageMemory2", "-Wl,--wrap=lvp_image_init"],
     vendor: true,
     c_std: "c11",
     cpp_std: "c++17",
-    host_supported: true,
+    host_supported: false,
     defaults: [
         "aosp_mesa3d_c_link_args",
         "aosp_mesa3d_c_project_args",
@@ -147,5 +147,14 @@ cc_binary {
     name: "pbam00_ack_scanout_probe",
     srcs: ["scanout_probe.c"],
     header_libs: ["libdrm_headers"],
+    cflags: ["-Wall", "-Werror"],
+}
+
+cc_binary {
+    name: "pbam00_ack_anb_layout_probe",
+    srcs: ["anb_layout_probe.c"],
+    include_dirs: ["frameworks/native/vulkan/include"],
+    header_libs: ["vulkan_headers", "libhardware_headers", "libcutils_headers"],
+    shared_libs: ["libdl"],
     cflags: ["-Wall", "-Werror"],
 }
