@@ -191,3 +191,4 @@ PRODUCT_PACKAGES += init_first_stage
 
 # Optional native ACK DRM stack, selected after all downstream package rules.
 $(call inherit-product, $(LOCAL_PATH)/configs/ack/graphics.mk)
+$(call inherit-product, $(LOCAL_PATH)/configs/ack/audio.mk)

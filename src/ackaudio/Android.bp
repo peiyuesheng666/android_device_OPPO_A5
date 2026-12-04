@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
+cc_library_shared {
+    name: "audio.primary.pbam00_ack",
+    vendor: true,
+    relative_install_path: "hw",
+    compile_multilib: "both",
+    srcs: ["primary_handoff.c"],
+    header_libs: ["libhardware_headers"],
+    shared_libs: ["libdl", "liblog"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
