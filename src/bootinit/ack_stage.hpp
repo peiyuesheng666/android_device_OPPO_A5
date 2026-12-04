@@ -25,7 +25,7 @@ bool AdaptConfig(const char* path, const char* old_value, const char* new_value,
         return true;
     }
     content += extra;
-    if (ack_graphics_ready) return AckGraphicsConfig(path, content);
+    if (ack_graphics_ready && !strncmp(path, "/vendor/", 8)) return AckGraphicsConfig(path, content);
     // Persist the source inode's vendor SELinux label on ext4. tmpfs inodes
     // created before the first policy load can resolve to tmpfs:s0 afterward.
     char tmp[] = "/cache/.pbam00-config-XXXXXX";
@@ -95,16 +95,18 @@ bool StageAckLogcat(const std::string& dir) {
     // otherwise SELinux correctly refuses its normal logpersist transition.
     std::string mounts;
     unsigned long flags = 0;
-    bool found = false;
+    size_t longest = 0;
+    const std::string system_executable = "/system/bin/logcat";
     if (!android::base::ReadFileToString("/proc/mounts", &mounts, true)) return false;
     for (const auto& line : android::base::Split(mounts, "\n")) {
         const auto bits = android::base::Split(line, " ");
-        if (bits.size() < 4 || bits[1] != "/system") continue;
+        if (bits.size() < 4 || bits[1].size() <= longest ||
+            (bits[1] != "/" && system_executable.rfind(bits[1] + "/", 0) != 0)) continue;
+        flags = 0;
         PbAm00OverlayMountOptions(bits[3].c_str(), flags);
-        found = true;
-        break;
+        longest = bits[1].size();
     }
-    if (!found || !(flags & MS_RDONLY) || (flags & MS_NOEXEC)) { errno = EINVAL; return false; }
+    if (!longest || !(flags & MS_RDONLY) || (flags & MS_NOEXEC)) { errno = EINVAL; return false; }
     return executable >= 0 && alias >= 0 && size > 0 &&
         android::base::WriteFully(executable, pbam00_ack_logcat_start, pbam00_ack_logcat_end - pbam00_ack_logcat_start) &&
         fchmod(executable, 0755) == 0 && fsetxattr(executable, "security.selinux", label, size, 0) == 0 &&
@@ -193,7 +195,7 @@ void PrepareAckStage() {
 #ifdef PBAM00_ACK_CONTINUOUS_LOGCAT
     continuous_logcat = StageAckLogcat(dir);
     report += continuous_logcat ? "continuous ACK logcat staged; line-flushed new messages only\n" :
-        "continuous ACK logcat staging failed; periodic fallback\n";
+        "continuous ACK logcat staging failed: " + std::string(strerror(errno)) + "; periodic fallback\n";
 #endif
     if (have_service_log) {
         // ext4 passes its synchronous-write flag to newly created and rotated log files.
@@ -273,13 +275,13 @@ void PrepareAckStage() {
           "    dirname /dev/block\n"
           "\n"
           "# PBAM00 A.35 graphics nodes;");
-    apply("/vendor/etc/init/hw/init.pbam00.usb.rc", "setprop sys.usb.controller 7000000.dwc3", "setprop sys.usb.controller 7000000.usb",
+    apply("/vendor/etc/init/hw/init.pbam00.usb.rc", "setprop sys.usb.controller 7000000.dwc3", "setprop sys.usb.controller 7000000.usb");
 #ifdef PBAM00_ACK_EARLY_ADB_RC
-          "\n" PBAM00_ACK_EARLY_ADB_RC
-#else
-          ""
+    // The framework owns apexd.status. Parse this device action from a
+    // system rc so it runs in init, matching the formal product install.
+    apply("/system/etc/init/hw/init.rc", "on early-init", "on early-init",
+          "\n" PBAM00_ACK_EARLY_ADB_RC);
 #endif
-    );
     apply("/vendor/etc/init/hw/init.qcom.rc",
           "symlink /dev/block/platform/soc/7824900.sdhci /dev/block/bootdevice",
           "symlink /dev/block/platform/soc@0/7824900.mmc /dev/block/7824900.sdhci\n"

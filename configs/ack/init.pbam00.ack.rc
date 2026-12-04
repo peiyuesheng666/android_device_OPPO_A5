@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Bring authenticated diagnostic ADB up once its APEX is available. Leave
 # framework USB management and all authentication/root settings unchanged.
+# Install under system/etc/init: vendor_init cannot read framework apexd.status.
 on property:apexd.status=ready && property:ro.debuggable=1 && property:sys.usb.configfs=1
     setprop sys.usb.config adb
