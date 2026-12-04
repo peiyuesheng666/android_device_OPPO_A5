@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ColorFade MODE_FADE uses a compositor color layer. Shader warm-up in
+         system_server would need prohibited LLVM JIT execmem with Lavapipe.
+         Retain the screen fade without executing software GPU shaders there. -->
+    <bool name="config_animateScreenLights">true</bool>
+</resources>

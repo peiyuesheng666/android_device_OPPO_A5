@@ -216,6 +216,13 @@ for rel, content in texts.items():
     src.write_text(content)
     add(src, rel, 0, 'u:object_r:vendor_configs_file:s0' if rel.startswith('etc/') else 'u:object_r:vendor_file:s0')
 (dest/'text-input').unlink()
+if a.software_renderer:
+    overlay = dest/'AckSoftwareDisplayResOverlayPBAM00.apk'
+    subprocess.run(['python3', str(Path(__file__).with_name('build-ack-display-overlay.py')),
+                    '--android', str(android), '--dest', str(overlay)], check=True)
+    add(overlay, 'overlay/AckSoftwareDisplayResOverlayPBAM00.apk', 0,
+        'u:object_r:vendor_overlay_file:s0')
+    overlay.unlink()
 index = {'renderer': 'lavapipe-diagnostic' if a.software_renderer else 'external',
          'modules': modules, 'a5_lavapipe': a5_lavapipe, 'files': list(entries.values()), 'resolved_dependencies': resolved,
          'note': 'CPU renderer and 64-bit Vulkan are bring-up only; GPU and 32-bit renderer acceptance pending.'}
