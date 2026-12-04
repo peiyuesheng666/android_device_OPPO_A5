@@ -30,7 +30,7 @@ static GLuint shader(GLenum type, const char *source) {
 int main(int argc, char **argv) {
     setbuf(stdout, NULL);
     int android = argc == 2 && !strcmp(argv[1], "android");
-    require(argc == 1 || android, "usage: freedreno-gles-probe [android]");
+    require(argc == 1 || android, "usage: freedreno-gmem-probe [android]");
     printf("stage=display platform=%s\n", android ? "android" : "surfaceless");
     EGLDisplay d = android ? eglGetDisplay(EGL_DEFAULT_DISPLAY) :
         eglGetPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, NULL);
@@ -66,8 +66,9 @@ int main(int argc, char **argv) {
     puts("stage=gmem-clear");
     glClearColor(0,0,1,1); glClear(GL_COLOR_BUFFER_BIT); glFinish();
     puts("stage=gmem-clear-complete");
-    GLuint fb, rb, depth;
+    GLuint fb, rb, depth, resolved_fb, resolved_rb;
     glGenFramebuffers(1,&fb); glGenRenderbuffers(1,&rb); glGenRenderbuffers(1,&depth);
+    glGenFramebuffers(1,&resolved_fb); glGenRenderbuffers(1,&resolved_rb);
     const GLenum formats[] = {GL_RGBA8, GL_RGBA16F, GL_RGBA32F};
     for (unsigned f=0;f<sizeof(formats)/sizeof(formats[0]);f++) {
       GLint maxsamples=0;
@@ -88,14 +89,41 @@ int main(int argc, char **argv) {
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);
         glDrawArrays(GL_TRIANGLE_STRIP,0,4); glFinish();
         printf("stage=msaa-draw-complete format=0x%x samples=%d\n",formats[f],samples);
-        glBindFramebuffer(GL_READ_FRAMEBUFFER,fb); glBindFramebuffer(GL_DRAW_FRAMEBUFFER,0);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER,resolved_fb);
+        glBindRenderbuffer(GL_RENDERBUFFER,resolved_rb);
+        glRenderbufferStorage(GL_RENDERBUFFER,formats[f],128,128);
+        glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_RENDERBUFFER,resolved_rb);
+        require(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE,"resolve framebuffer");
+        glBindFramebuffer(GL_READ_FRAMEBUFFER,fb);
         glBlitFramebuffer(0,0,128,128,0,0,128,128,GL_COLOR_BUFFER_BIT,GL_NEAREST); glFinish();
         require(glGetError()==GL_NO_ERROR,"MSAA resolve");
         printf("stage=msaa-resolve-complete format=0x%x samples=%d\n",formats[f],samples);
+        glBindFramebuffer(GL_FRAMEBUFFER,resolved_fb);
+        int bad=0;
+        if (formats[f]==GL_RGBA8) {
+          unsigned char pixels[128*128*4];
+          glReadPixels(0,0,128,128,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
+          require(glGetError()==GL_NO_ERROR,"MSAA byte readback");
+          for(int y=0;y<128;y++) for(int x=0;x<128;x++) {
+            const unsigned char *v=pixels+4*(y*128+x);
+            if(v[0]!=(x<64?255:0)||v[1]!=(x<64?0:255)||v[2]!=0||v[3]!=255) bad++;
+          }
+        } else {
+          float pixels[128*128*4];
+          glReadPixels(0,0,128,128,GL_RGBA,GL_FLOAT,pixels);
+          require(glGetError()==GL_NO_ERROR,"MSAA float readback");
+          for(int y=0;y<128;y++) for(int x=0;x<128;x++) {
+            const float *v=pixels+4*(y*128+x);
+            if(v[0]!=(x<64?1.0f:0.0f)||v[1]!=(x<64?0.0f:1.0f)||v[2]!=0.0f||v[3]!=1.0f) bad++;
+          }
+        }
+        printf("stage=msaa-readback format=0x%x samples=%d pixels=16384 bad_pixels=%d\n",formats[f],samples,bad);
+        require(!bad,"MSAA pixels");
       }
     }
     glBindFramebuffer(GL_FRAMEBUFFER,0);
     glDeleteRenderbuffers(1,&depth); glDeleteRenderbuffers(1,&rb); glDeleteFramebuffers(1,&fb);
+    glDeleteRenderbuffers(1,&resolved_rb); glDeleteFramebuffers(1,&resolved_fb);
     puts("stage=submit");
     struct timespec begin,end; clock_gettime(CLOCK_MONOTONIC,&begin);
     for(int i=0;i<60;i++) { glDrawArrays(GL_TRIANGLE_STRIP,0,4); glFinish(); }
