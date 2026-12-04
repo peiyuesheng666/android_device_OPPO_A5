@@ -285,6 +285,11 @@ if a.kernel_out:
                 subprocess.run(['fdtput', '-t', 'x', str(path), bus, 'dmas', '5c', '8', '5c', '9'], check=True)
                 subprocess.run(['fdtput', '-t', 's', str(path), bus, 'dma-names', 'tx', 'rx'], check=True)
                 m['touchscreen_board'] = 'PBAM00 S6D7AT0 AC7A70, QUP3 PIO/0x48, GPIO65 low IRQ, 720x1520; incell handoff retained'
+            if 'CONFIG_BATTERY_OPPO_A5_PMI632=y' in config:
+                assert 'CONFIG_OPPO_A5_ADC5=y' in config
+                assert b'PBAM00 physical battery:' in image
+                battery_validator = runpy.run_path(str(tools/'validate-ack-battery-dtb.py'))
+                m['battery_board'] = battery_validator['validate_and_strip'](path)
             canonical = ['dtc', '-qqq', '-s', '-I', 'dtb', '-O', 'dtb']
             # Hash of the sorted LK tree from the previously verified display probe,
             # before adding the dedicated QSEE shared-memory pool.
