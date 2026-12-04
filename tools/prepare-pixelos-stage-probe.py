@@ -10,6 +10,7 @@ ap.add_argument('--cache-trace', action='store_true')
 ap.add_argument('--init-policy-log', action='store_true', help='Link a diagnostic system init logger; stage it through boot-only binds')
 ap.add_argument('--init-execveat', action='store_true', help='Use the kernel fd-based exec ABI for the diagnostic remounter handoff')
 ap.add_argument('--graphics-bundle', type=Path, help='Hash-indexed output of build-ack-graphics.py; embedded in the boot init')
+ap.add_argument('--policy-bundle', type=Path, help='Hash-indexed enforcing policy from build-ack-policy.py; separate cache layer')
 ap.add_argument('--quiet-console', action='store_true',
                 help='Suppress verbose UART output during PixelOS startup; retain cache kmsg snapshots')
 ap.add_argument('--archived-cache', type=Path, help='Verified host tar archive; reclaim matching old 8MiB cache traces at first stage')
@@ -19,6 +20,8 @@ ap.add_argument('--unlimited-kmsg', action='store_true',
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
 ap.add_argument('--qsee-shm', action='store_true', help='Check the PBAM00 QSEE shared-memory DT addition')
 a = ap.parse_args()
+if a.policy_bundle and not a.graphics_bundle:
+    ap.error('--policy-bundle requires --graphics-bundle')
 if a.init_execveat and not a.init_policy_log:
     ap.error('--init-execveat requires --init-policy-log')
 if a.qsee_shm and not a.kernel_out:
@@ -235,13 +238,19 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         subprocess.run([next(v for v in remounter_cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(remounter_object)], check=True)
         cc[-1:-1] = ['-DPBAM00_ACK_OVERLAY_REMOUNTER=1']
 
-    graphics_object = None
-    if a.graphics_bundle:
-        bundle = a.graphics_bundle.resolve()
+    graphics_object = policy_object = None
+    for kind, bundle_arg in [('graphics', a.graphics_bundle), ('policy', a.policy_bundle)]:
+        if not bundle_arg:
+            continue
+        bundle = bundle_arg.resolve()
         graphics_manifest = json.loads((bundle/'manifest.json').read_text())
         files = graphics_manifest['files']
+        if kind == 'policy':
+            assert graphics_manifest['baseline_vendor_cil_reproduced'] and graphics_manifest['neverallow_checks_enabled']
+            assert all(e['path'].startswith('vendor/etc/selinux/') for e in files)
+            assert {e['path'] for e in files} >= {'vendor/etc/selinux/precompiled_sepolicy', 'vendor/etc/selinux/vendor_sepolicy.cil'}
         assert 1 <= len(files) <= 96
-        blob = bytearray(b'A5GFX001' + struct.pack('<II', len(files), int(graphics_manifest['renderer'] == 'swiftshader-diagnostic')))
+        blob = bytearray(b'A5GFX001' + struct.pack('<II', len(files), int(graphics_manifest.get('renderer') == 'swiftshader-diagnostic')))
         seen = set()
         for entry in files:
             path = entry['path']
@@ -256,24 +265,30 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
             blob.extend(struct.pack('<IIIQ', len(name), len(context), entry['mode'], len(data)))
             blob.extend(name + context + data)
         assert len(blob) <= 128 * 1024 * 1024
-        resource = tmp/'graphics.bin'; resource.write_bytes(blob)
-        assembly = tmp/'graphics.S'
-        assembly.write_text('.section .rodata.pbam00_ack_graphics,"a",@progbits\n'
-            '.global pbam00_ack_graphics_start\n.global pbam00_ack_graphics_end\n'
-            'pbam00_ack_graphics_start:\n.incbin ' + json.dumps(str(resource)) + '\n'
-            'pbam00_ack_graphics_end:\n.section .note.GNU-stack,"",@progbits\n')
-        graphics_object = tmp/'graphics.o'
-        subprocess.run([next(v for v in cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(graphics_object)], check=True)
-        cc[-1:-1] = ['-DPBAM00_ACK_GRAPHICS_BUNDLE=1', '-DPBAM00_ACK_GRAPHICS_BUNDLE_SHA256='+json.dumps(sha(blob))]
-        m['graphics_bundle_manifest_sha256'] = sha((bundle/'manifest.json').read_bytes())
-        m['graphics_bundle_sha256'] = sha(blob)
-        m['graphics_renderer'] = graphics_manifest['renderer']
-        m['graphics_files'] = files
+        resource = tmp/(kind+'.bin'); resource.write_bytes(blob)
+        assembly = tmp/(kind+'.S')
+        symbol = 'pbam00_ack_'+kind
+        assembly.write_text('.section .rodata.'+symbol+',"a",@progbits\n'
+            '.global '+symbol+'_start\n.global '+symbol+'_end\n'+symbol+'_start:\n.incbin '+
+            json.dumps(str(resource))+'\n'+symbol+'_end:\n.section .note.GNU-stack,"",@progbits\n')
+        resource_object = tmp/(kind+'.o')
+        subprocess.run([next(v for v in cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(resource_object)], check=True)
+        if kind == 'graphics':
+            graphics_object = resource_object
+            m['graphics_renderer'] = graphics_manifest['renderer']
+        else:
+            policy_object = resource_object
+            m['policy_source_sha256'] = graphics_manifest['source_sha256']
+            m['policy_neverallow_checks_enabled'] = True
+        cc[-1:-1] = ['-DPBAM00_ACK_'+kind.upper()+'_BUNDLE=1', '-DPBAM00_ACK_'+kind.upper()+'_BUNDLE_SHA256='+json.dumps(sha(blob))]
+        m[kind+'_bundle_manifest_sha256'] = sha((bundle/'manifest.json').read_bytes())
+        m[kind+'_bundle_sha256'] = sha(blob)
+        m[kind+'_files'] = files
     cc[cc.index('-o')+1] = new_obj; cc[cc.index('-MF')+1]=new_obj+'.d'
     subprocess.run(cc[1:],check=True)
     ld = shlex.split(commands[1]); rsp = Path(str(link)+'.rsp').read_text()
     assert rsp.split().count(str(obj))==1
-    (tmp/'link.rsp').write_text(''.join(str(o)+' ' for o in [graphics_object, init_object, remounter_object] if o) + rsp.replace(str(obj),new_obj))
+    (tmp/'link.rsp').write_text(''.join(str(o)+' ' for o in [graphics_object, policy_object, init_object, remounter_object] if o) + rsp.replace(str(obj),new_obj))
     ld[ld.index('@'+str(link)+'.rsp')]='@'+str(tmp/'link.rsp'); ld[ld.index('-o')+1]=str(tmp/'init')
     subprocess.run(ld,check=True)
     subprocess.run([str(Path(ld[0]).parent/'llvm-strip'),'--strip-all',str(tmp/'init')],check=True)

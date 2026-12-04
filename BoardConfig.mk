@@ -135,3 +135,8 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/shared
 # The formal system image merges root_dir; supply the metadata mount point
 # for PixelOS as well as the boot ramdisk. C17 system is unchanged.
 BOARD_ROOT_EXTRA_FOLDERS += metadata
+
+# Native minigbm uses ACK DRM; keep these grants out of the 4.19 product.
+ifeq ($(PBAM00_ACK_GRAPHICS),true)
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/ack
+endif

@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# ACK exposes real DRM nodes with the QCOM graphics_device labels. minigbm
+# must open the render and primary nodes to query and allocate DRM buffers.
+allow hal_graphics_allocator_default graphics_device:chr_file { getattr open read write ioctl map };
+# DRM core and driver ioctls use the DRM (0x64) command family.
+allowxperm hal_graphics_allocator_default graphics_device:chr_file ioctl { 0x6400-0x64ff };

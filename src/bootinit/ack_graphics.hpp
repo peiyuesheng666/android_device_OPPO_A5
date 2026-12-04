@@ -12,7 +12,13 @@
 extern "C" const unsigned char pbam00_ack_graphics_start[];
 extern "C" const unsigned char pbam00_ack_graphics_end[];
 namespace {
+#ifdef PBAM00_ACK_POLICY_BUNDLE
+extern "C" const unsigned char pbam00_ack_policy_start[];
+extern "C" const unsigned char pbam00_ack_policy_end[];
+#endif
 static bool ack_graphics_ready;
+static bool ack_policy_ready;
+static constexpr char ack_policy_stage[] = "/dev/pbam00-ack-policy";
 static constexpr char ack_graphics_stage[] = "/dev/pbam00-ack-graphics";
 struct AckGraphicsFile {
     std::string path;
@@ -21,9 +27,9 @@ struct AckGraphicsFile {
     const unsigned char* data;
     size_t size;
 };
-bool PrepareAckGraphics(std::string& report) {
-    const unsigned char* cursor = pbam00_ack_graphics_start;
-    const unsigned char* end = pbam00_ack_graphics_end;
+bool PrepareAckResource(const unsigned char* cursor, const unsigned char* end,
+                        const std::string& stage, const std::string& stored,
+                        const char* kind, std::string& report) {
     auto take = [&](void* value, size_t size) {
         if (size > static_cast<size_t>(end - cursor)) return false;
         memcpy(value, cursor, size); cursor += size; return true;
@@ -47,11 +53,9 @@ bool PrepareAckGraphics(std::string& report) {
         cursor += size;
     }
     if (cursor != end) return false;
-    const std::string& stage = ack_graphics_stage;
     // ext4 stores the raw SELinux xattrs before policy loading. tmpfs inodes
     // created here instead resolved to tmpfs:s0 after the first policy load.
     // Reuse only this resource's private directory, checking each file's bytes.
-    const std::string stored = "/cache/a5-ack-graphics-" PBAM00_ACK_GRAPHICS_BUNDLE_SHA256;
     android::base::unique_fd cache(open("/cache", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
     struct statfs space{};
     uint64_t resource_bytes = 0;
@@ -109,9 +113,21 @@ bool PrepareAckGraphics(std::string& report) {
             file.context.size() + 1, 0) || fsync(fd)) return false;
     }
     if (fsync(stored_fd) || syncfs(cache)) return false;
-    ack_graphics_ready = true;
-    report += "native ACK graphics ext4 xattrs staged, files=" + std::to_string(files.size()) +
+    report += "native ACK " + std::string(kind) + " ext4 xattrs staged, files=" + std::to_string(files.size()) +
         (renderer ? "; SwiftShader CPU diagnostic, GPU unverified\n" : "; external renderer\n");
+    return true;
+}
+bool PrepareAckGraphics(std::string& report) {
+    if (!PrepareAckResource(pbam00_ack_graphics_start, pbam00_ack_graphics_end,
+            ack_graphics_stage, "/cache/a5-ack-graphics-" PBAM00_ACK_GRAPHICS_BUNDLE_SHA256,
+            "graphics", report)) return false;
+#ifdef PBAM00_ACK_POLICY_BUNDLE
+    if (!PrepareAckResource(pbam00_ack_policy_start, pbam00_ack_policy_end,
+            ack_policy_stage, "/cache/a5-ack-policy-" PBAM00_ACK_POLICY_BUNDLE_SHA256,
+            "policy", report)) return false;
+    ack_policy_ready = true;
+#endif
+    ack_graphics_ready = true;
     return true;
 }
 bool AckGraphicsConfig(const char* path, const std::string& content) {
@@ -136,7 +152,9 @@ bool MountAckGraphics(std::string& report) {
     if (!ack_graphics_ready) return true;
     // Both layers are immutable while mounted; no writable overlay/work dir
     // is needed for this startup diagnostic.
-    const std::string options = "lowerdir=" + std::string(ack_graphics_stage) + "/upper:/vendor";
+    const std::string options = "lowerdir=" +
+        (ack_policy_ready ? std::string(ack_policy_stage) + "/upper:" : std::string()) +
+        std::string(ack_graphics_stage) + "/upper:/vendor";
     // Match the mounted vendor's security flags. Adding NOSUID to a vendor
     // originally mounted without it prevents legitimate SELinux domain exec
     // transitions (including Android's mandatory BoringSSL self-test).
@@ -155,6 +173,7 @@ bool MountAckGraphics(std::string& report) {
     if (!found || !(flags & MS_RDONLY)) { errno = EINVAL; return false; }
     if (mount("overlay", "/vendor", "overlay", flags, options.c_str())) return false;
     report += "native ACK graphics overlay mounted with original vendor VFS flags; no vendor child binds\n";
+    if (ack_policy_ready) report += "native ACK compiled policy included as first immutable lower layer\n";
     return true;
 }
 }
