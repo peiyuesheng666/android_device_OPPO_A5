@@ -81,6 +81,7 @@ std::string ReclaimArchivedAckTraces(int cache) {
              suffix == "/upper/etc/selinux/precompiled_sepolicy.system_ext_sepolicy_and_mapping.sha256" ||
              suffix == "/upper/etc/selinux/precompiled_sepolicy.product_sepolicy_and_mapping.sha256") :
             (suffix == "/upper/lib64/hw/vulkan.lvp.so" ||
+             suffix == "/upper/lib64/hw/vulkan.pastel.so" ||
              suffix == "/upper/lib64/libgallium_dri.so" ||
              suffix == "/upper/lib/libgallium_dri.so");
         if (++resource_count > 32 || resource_path.size() < hash_end ||

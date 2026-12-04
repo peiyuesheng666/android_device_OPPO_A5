@@ -379,7 +379,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
             for member in saved:
                 if not member.isfile():
                     continue
-                assert re.fullmatch(r'a5-ack-graphics-[a-f0-9]{64}/upper/(?:lib64/hw/vulkan\.lvp\.so|lib(?:64)?/libgallium_dri\.so)|a5-ack-policy-[a-f0-9]{64}/upper/etc/selinux/(?:vendor_sepolicy\.cil|precompiled_sepolicy(?:\.(?:plat|system_ext|product)_sepolicy_and_mapping\.sha256)?)', member.name)
+                assert re.fullmatch(r'a5-ack-graphics-[a-f0-9]{64}/upper/(?:lib64/hw/vulkan\.(?:lvp|pastel)\.so|lib(?:64)?/libgallium_dri\.so)|a5-ack-policy-[a-f0-9]{64}/upper/etc/selinux/(?:vendor_sepolicy\.cil|precompiled_sepolicy(?:\.(?:plat|system_ext|product)_sepolicy_and_mapping\.sha256)?)', member.name)
                 assert 0 < member.size <= 128*1024*1024
                 plan.append(sha(saved.extractfile(member).read())+' '+str(member.size)+' '+member.name)
         assert 1 <= len(plan) <= 32 and len(set(plan)) == len(plan)
