@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Keep boot probes comparable; admit only the explicit GLES init scope change."""
+import hashlib
+KEYS = ('source_boot_sha256', 'source_ramdisk_sha256',
+        'ack_overlay_remounter_sha256', 'ack_continuous_logcat_sha256',
+        'ack_early_adb_rc_sha256', 'diagnostic_remounter_exec',
+        'diagnostic_system_init_sha256', 'diagnostic_maxcpus')
+def verify(current, reference, cmdline, early_rc):
+    assert cmdline == reference['cmdline'], 'startup reference cmdline differs'
+    changes = []
+    for key in KEYS:
+        if current.get(key) == reference.get(key): continue
+        # The hardware renderer needs the same previously verified linear
+        # scanout setting. Admit precisely moving that setting from LVP to
+        # minigbm; every other byte must match the reference's original hash.
+        moved = "\n# MDP5 rejects UBWC scanout for both hardware and software rendering.\non early-init && property:ro.hardware.gralloc=minigbm_msm\n    export vendor.minigbm.debug nocompression\n"
+        old = "    # drv_get_os_option checks this environment name before Android properties.\n    # MDP5 rejects the UBWC modifier on the actual A5 primary plane.\n    export vendor.minigbm.debug nocompression\n"
+        if key == 'ack_early_adb_rc_sha256' and current.get('graphics_renderer') == 'freedreno-gles':
+            assert early_rc.count(moved) == 1, 'unexpected GLES init scope'
+            legacy = early_rc.replace(moved, old)
+            digest = lambda text: hashlib.sha256(text.encode()).hexdigest()
+            assert digest(early_rc) == current[key] and digest(legacy) == reference[key], 'unrelated GLES init changes'
+            changes.append('linear scanout scope: LVP -> minigbm')
+        else:
+            raise AssertionError('startup reference differs: ' + key)
+    return changes

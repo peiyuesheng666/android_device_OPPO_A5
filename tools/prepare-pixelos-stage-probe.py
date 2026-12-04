@@ -500,12 +500,9 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
     if a.startup_reference:
         reference_data = a.startup_reference.resolve().read_bytes()
         reference = json.loads(reference_data)
-        assert cmd == reference['cmdline'], 'startup reference cmdline differs'
-        for key in ('source_boot_sha256', 'source_ramdisk_sha256',
-                    'ack_overlay_remounter_sha256', 'ack_continuous_logcat_sha256',
-                    'ack_early_adb_rc_sha256', 'diagnostic_remounter_exec',
-                    'diagnostic_system_init_sha256', 'diagnostic_maxcpus'):
-            assert m.get(key) == reference.get(key), 'startup reference differs: ' + key
+        from ack_startup_reference import verify
+        m['startup_reference_approved_changes'] = verify(m, reference, cmd,
+            (tools.parent/'configs/ack/init.pbam00.ack.rc').read_text())
         m['startup_reference_manifest_sha256'] = sha(reference_data)
         m['startup_reference_image_sha256'] = reference['image_sha256']
     raw=boot.ljust(helper['PARTITION_BYTES'],b'\0'); dest.mkdir(exist_ok=False)
