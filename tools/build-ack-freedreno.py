@@ -89,6 +89,18 @@ assert not re.search(r'\((?:RUNPATH|RPATH)\)', probe_dynamic)
 probe_record = dict(path=str(probe.relative_to(out)), bytes=probe.stat().st_size,
                     sha256=hashlib.sha256(probe.read_bytes()).hexdigest(),
                     source_sha256=hashlib.sha256(probe_source.read_bytes()).hexdigest())
+# Also exercise Android's normal EGL loader; direct Mesa linking alone does
+# not validate the production ro.hardware.egl dispatch and linker namespace.
+platform_probe = runtime/'freedreno-platform-probe'
+run([tools/(triple+'35-clang'), '-std=c11', '-D_POSIX_C_SOURCE=200809L',
+     '-Wall', '-Wextra', '-Werror', '-O2', probe_source,
+     '-lEGL', '-lGLESv2', '-o', platform_probe])
+platform_dynamic = subprocess.check_output([str(tools/'llvm-readelf'), '-d', str(platform_probe)], text=True)
+assert not re.search(r'\((?:RUNPATH|RPATH)\)', platform_dynamic)
+assert set(re.findall(r'\(NEEDED\).*?\[(.*?)\]', platform_dynamic)) <= {'libEGL.so','libGLESv2.so','libc.so','libdl.so','libm.so'}
+platform_probe_record = dict(path=str(platform_probe.relative_to(out)), bytes=platform_probe.stat().st_size,
+    sha256=hashlib.sha256(platform_probe.read_bytes()).hexdigest(),
+    source_sha256=hashlib.sha256(probe_source.read_bytes()).hexdigest())
 def source_identity(path):
     def git(*args):
         return subprocess.check_output(['git', '-C', str(path), *args], text=True).strip()
@@ -98,4 +110,4 @@ def source_identity(path):
 (out/'build-manifest.json').write_text(json.dumps(dict(arch=a.arch, api=35, kernel_interface='upstream MSM DRM',
     source_script_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), files=files,
     sources=dict(mesa=source_identity(mesa), libdrm=source_identity(libdrm)),
-    probe=probe_record, android_stub_libraries='link inputs only; never deploy stubs', runtime_verified=False), indent=2)+'\n')
+    probe=probe_record, platform_probe=platform_probe_record, android_stub_libraries='link inputs only; never deploy stubs', runtime_verified=False), indent=2)+'\n')
