@@ -8,3 +8,7 @@ allowxperm hal_graphics_allocator_default graphics_device:chr_file ioctl { 0x640
 # minigbm returns its memfd metadata region alongside the DRM buffer FD.
 # Mapper clients must map that shared region to import the real buffer.
 allow hal_graphics_allocator_client hal_graphics_allocator_default_tmpfs:file { getattr read write map };
+
+# Mapper4 is loaded into bootanim and opens the real DRM render/primary nodes.
+allow bootanim graphics_device:chr_file { getattr open read write ioctl map };
+allowxperm bootanim graphics_device:chr_file ioctl { 0x6400-0x64ff };

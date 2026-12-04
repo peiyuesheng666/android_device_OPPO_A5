@@ -3,3 +3,9 @@
 # shader code in these two actual graphics clients; enforcing remains enabled.
 allow surfaceflinger self:process execmem;
 allow bootanim self:process execmem;
+
+# Lavapipe's llvmpipe screen uses a memfd for CPU allocation backing. Give
+# bootanim its own inode type instead of access to unrelated tmpfs files.
+type bootanim_pbam00_tmpfs, file_type;
+type_transition bootanim tmpfs:file bootanim_pbam00_tmpfs;
+allow bootanim bootanim_pbam00_tmpfs:file { create getattr open read write map ioctl lock unlink };
