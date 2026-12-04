@@ -9,3 +9,6 @@ on property:apexd.status=ready && property:ro.debuggable=1 && property:sys.usb.c
 # frame. Keep on-demand shader compilation and the hardware Vulkan path intact.
 on early-init && property:ro.hardware.vulkan=lvp
     setprop service.sf.prime_shader_cache false
+    # drv_get_os_option checks this environment name before Android properties.
+    # MDP5 rejects the UBWC modifier on the actual A5 primary plane.
+    export vendor.minigbm.debug nocompression
