@@ -9,6 +9,8 @@ def validated_runtime(directory, arch):
     assert manifest['arch'] == arch and manifest['api'] == 35
     assert manifest['kernel_interface'] == 'upstream MSM DRM'
     assert all(not item['status'] for item in manifest['sources'].values()), 'Build from clean shared sources'
+    assert manifest['gmem_patch']['shared_sources_modified'] is False
+    assert manifest['gmem_patch']['script_sha256'] == hashlib.sha256(Path(__file__).with_name('ack_freedreno_gmem.py').read_bytes()).hexdigest()
     files = {Path(e['path']).name:e for e in manifest['files']}
     result = {}
     for name in LIBRARIES:
