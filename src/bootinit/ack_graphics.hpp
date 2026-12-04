@@ -6,6 +6,7 @@
 #include <vector>
 #include <sys/vfs.h>
 #include <linux/magic.h>
+#include "ack_overlay_mount.hpp"
 
 #ifdef PBAM00_ACK_GRAPHICS_BUNDLE
 extern "C" const unsigned char pbam00_ack_graphics_start[];
@@ -63,7 +64,11 @@ bool PrepareAckGraphics(std::string& report) {
     if (stored_fd < 0 || fstat(cache, &cache_stat) || fstat(stored_fd, &stored_stat) ||
         cache_stat.st_dev != stored_stat.st_dev || stored_stat.st_uid ||
         (stored_stat.st_mode & 0777) != 0700) return false;
-    if (created && static_cast<uint64_t>(space.f_bfree) * space.f_bsize < resource_bytes + 8 * 1024 * 1024) {
+    // Metadata services run without root and cannot use ext4 reserved blocks.
+    // Keep at least 16MiB of ordinary-user space after a fresh resource copy.
+    if (static_cast<uint64_t>(space.f_bavail) * space.f_bsize <
+            (created ? resource_bytes : 0) + 16 * 1024 * 1024) {
+        if (created) rmdir(stored.c_str());
         errno = ENOSPC; return false;
     }
     if (mkdir(stage.c_str(), 0700) || mount(stored.c_str(), stage.c_str(), nullptr, MS_BIND, nullptr)) return false;
@@ -132,8 +137,24 @@ bool MountAckGraphics(std::string& report) {
     // Both layers are immutable while mounted; no writable overlay/work dir
     // is needed for this startup diagnostic.
     const std::string options = "lowerdir=" + std::string(ack_graphics_stage) + "/upper:/vendor";
-    if (mount("overlay", "/vendor", "overlay", MS_RDONLY | MS_NOSUID | MS_NODEV, options.c_str())) return false;
-    report += "native ACK graphics overlay mounted after configuration staging; no vendor child binds\n";
+    // Match the mounted vendor's security flags. Adding NOSUID to a vendor
+    // originally mounted without it prevents legitimate SELinux domain exec
+    // transitions (including Android's mandatory BoringSSL self-test).
+    std::string mounts;
+    unsigned long flags = 0;
+    bool found = false;
+    if (!android::base::ReadFileToString("/proc/mounts", &mounts)) return false;
+    for (const auto& line : android::base::Split(mounts, "\n")) {
+        const auto bits = android::base::Split(line, " ");
+        if (bits.size() < 4 || bits[1] != "/vendor") continue;
+        if (found || bits[2] != "ext4") { errno = EINVAL; return false; }
+        PbAm00OverlayMountOptions(bits[3].c_str(), flags);
+        report += "native ACK graphics original vendor options=" + bits[3] + "\n";
+        found = true;
+    }
+    if (!found || !(flags & MS_RDONLY)) { errno = EINVAL; return false; }
+    if (mount("overlay", "/vendor", "overlay", flags, options.c_str())) return false;
+    report += "native ACK graphics overlay mounted with original vendor VFS flags; no vendor child binds\n";
     return true;
 }
 }
