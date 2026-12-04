@@ -4,7 +4,7 @@
 #include <sstream>
 
 namespace {
-std::string ReclaimArchivedAckFile(int cache, const std::string& path,
+[[maybe_unused]] std::string ReclaimArchivedAckFile(int cache, const std::string& path,
                                   const std::string& digest, off_t bytes) {
     if (digest.size() != SHA256_DIGEST_LENGTH * 2 ||
         digest.find_first_not_of("0123456789abcdef") != std::string::npos ||
