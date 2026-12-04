@@ -16,6 +16,7 @@ PRODUCT_VENDOR_PROPERTIES += ro.hardware.gralloc=minigbm_msm ro.hardware.hwcompo
 ifeq ($(PBAM00_ACK_SOFTWARE_RENDERER),true)
 PRODUCT_PACKAGES += vulkan.lvp.pbam00 libEGL_angle libGLESv2_angle
 PRODUCT_VENDOR_PROPERTIES += ro.hardware.egl=angle ro.hardware.vulkan=lvp
-PRODUCT_SYSTEM_PROPERTIES += debug.renderengine.backend=skiavkthreaded
+PRODUCT_SYSTEM_PROPERTIES += debug.renderengine.backend=skiavkthreaded \
+    service.sf.prime_shader_cache=false
 endif
 endif

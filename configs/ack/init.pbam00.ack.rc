@@ -4,3 +4,8 @@
 # Install under system/etc/init: vendor_init cannot read framework apexd.status.
 on property:apexd.status=ready && property:ro.debuggable=1 && property:sys.usb.configfs=1
     setprop sys.usb.config adb
+
+# CPU-only diagnostic: avoid eagerly compiling unused shaders before the first
+# frame. Keep on-demand shader compilation and the hardware Vulkan path intact.
+on early-init && property:ro.hardware.vulkan=lvp
+    setprop service.sf.prime_shader_cache false
