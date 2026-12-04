@@ -20,6 +20,16 @@ def verify(current, reference, cmdline, early_rc):
     assert cmdline == expected, 'startup reference cmdline differs'
     for key in KEYS:
         if current.get(key) == reference.get(key): continue
+        # Exact A5 collector transition, validated live with 7,000 messages,
+        # capacity compaction, retained final marker and unchanged process.
+        # Do not admit arbitrary helpers or relax the other startup hashes.
+        if key == 'ack_continuous_logcat_sha256':
+            assert reference[key] == '91bddeb0ab8556cd4a9f0871046acf7625184173bd9248395f5a49243e4abf19'
+            assert current[key] == '2f26cdf8e88b25d1ee737ada06eeb04bbea970964e559cdd65c08bf6f0806b2d'
+            assert current.get('ack_continuous_logcat_source_sha256') == '2f5e92fbd5b9bacc367809b07257d1807d0b8d49fe98cd7f8d0ef2b3dacba812'
+            assert current.get('ack_continuous_logcat') == {'maximum_bytes_per_stream': 524288, 'retained_tail_bytes': 262144, 'general_sync_interval_ms': 100, 'crash_synchronous': True, 'service_filter': 'case-insensitive literal superset, line-level; full crash stream unfiltered', 'platform_reader': '/system/bin/logcat', 'restart_on_capacity': False}
+            changes.append('bounded live log tail; literal service filter; 100ms general sync, synchronous crash')
+            continue
         # The hardware renderer needs the same previously verified linear
         # scanout setting. Admit precisely moving that setting from LVP to
         # minigbm; every other byte must match the reference's original hash.
