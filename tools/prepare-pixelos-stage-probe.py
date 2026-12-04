@@ -6,6 +6,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('prior', type=Path, help='Verified PBAM00 PixelOS boot.img or a pinned probe directory')
 ap.add_argument('dest', type=Path)
 ap.add_argument('--kernel-out', type=Path)
+ap.add_argument('--startup-reference', type=Path, help='Require the cmdline and init diagnostic mode of a verified startup manifest')
 ap.add_argument('--cache-trace', action='store_true')
 ap.add_argument('--init-policy-log', action='store_true', help='Link a diagnostic system init logger; stage it through boot-only binds')
 ap.add_argument('--init-execveat', action='store_true', help='Use the kernel fd-based exec ABI for the diagnostic remounter handoff')
@@ -479,6 +480,17 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
     subprocess.run(['python3','system/tools/mkbootimg/mkbootimg.py','--header_version','0','--base','0x80000000','--kernel_offset','0x8000','--ramdisk_offset','0x1000000','--second_offset','0','--tags_offset','0x100','--pagesize',str(page),'--kernel',str(tmp/'kernel'),'--ramdisk',str(tmp/'rd'),'--cmdline',cmd,'--os_version',version,'--os_patch_level',patch,'--output',str(tmp/img)],check=True)
     boot=(tmp/img).read_bytes()
     assert boot[page:page+ks]==k and boot[start:start+len(packed)]==packed and boot[64:576].split(b'\0')[0].decode()==cmd and len(boot)<=helper['PARTITION_BYTES']
+    if a.startup_reference:
+        reference_data = a.startup_reference.resolve().read_bytes()
+        reference = json.loads(reference_data)
+        assert cmd == reference['cmdline'], 'startup reference cmdline differs'
+        for key in ('source_boot_sha256', 'source_ramdisk_sha256',
+                    'ack_overlay_remounter_sha256', 'ack_continuous_logcat_sha256',
+                    'ack_early_adb_rc_sha256', 'diagnostic_remounter_exec',
+                    'diagnostic_system_init_sha256', 'diagnostic_maxcpus'):
+            assert m.get(key) == reference.get(key), 'startup reference differs: ' + key
+        m['startup_reference_manifest_sha256'] = sha(reference_data)
+        m['startup_reference_image_sha256'] = reference['image_sha256']
     raw=boot.ljust(helper['PARTITION_BYTES'],b'\0'); dest.mkdir(exist_ok=False)
     (dest/img).write_bytes(raw); (dest/'ramdisk.gz').write_bytes(packed)
     m.pop('early_logger_sha256', None); m.update(image_sha256=sha(raw),ramdisk_sha256=sha(packed),system_init_sha256=sha(new_init),changed_ramdisk_entries=['fstab.qcom','init'],added_ramdisk_entries=[],bootguard_seconds=a.bootguard_seconds,cmdline=cmd,purpose='PixelOS direct boot, ACK vendor paths and post-mount cache tracing')
