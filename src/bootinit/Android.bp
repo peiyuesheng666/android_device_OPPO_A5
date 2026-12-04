@@ -73,7 +73,8 @@ cc_binary {
     install_in_xbin: true,
 }
 
-// ACK boot diagnostics use the platform logcat's line-flushed stdout path.
+// One real platform reader per bounded tail. Crash output is synchronous;
+// general output is committed at most 100 ms after a write.
 cc_binary {
     name: "pbam00-ack-logcat",
     srcs: ["ack_logcat.cpp"],

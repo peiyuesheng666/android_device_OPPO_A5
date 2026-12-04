@@ -507,6 +507,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         subprocess.run(logcat_ld, check=True)
         subprocess.run([str(Path(logcat_ld[0]).parent/'llvm-strip'), '--strip-all', str(tmp/'ack-logcat')], check=True)
         m['ack_continuous_logcat_sha256'] = sha((tmp/'ack-logcat').read_bytes())
+        m['ack_continuous_logcat'] = {'maximum_bytes_per_stream': 524288, 'retained_tail_bytes': 262144, 'general_sync_interval_ms': 100, 'crash_synchronous': True, 'service_filter': 'case-insensitive literal superset, line-level; full crash stream unfiltered', 'platform_reader': '/system/bin/logcat', 'restart_on_capacity': False}
         assembly = tmp/'ack-logcat.S'
         assembly.write_text('.section .rodata.pbam00_ack_logcat,"a",@progbits\n.global pbam00_ack_logcat_start\n.global pbam00_ack_logcat_end\npbam00_ack_logcat_start:\n.incbin '+json.dumps(str(tmp/'ack-logcat'))+'\npbam00_ack_logcat_end:\n.section .note.GNU-stack,"",@progbits\n')
         logcat_object = tmp/'ack-logcat-resource.o'
