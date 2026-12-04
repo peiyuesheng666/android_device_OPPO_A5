@@ -174,7 +174,12 @@ void PrepareAckStage() {
                  "    class core\n    user logd\n    group log\n    disabled\n    restart_period 4\n"
                  "\nservice pbam00-trace-crash /system/bin/logcat -d -t 400 -b crash -v monotonic -f /dev/pbam00-service-logs/crash.txt -r 128 -n 1 *:V\n"
                  "    class core\n    user logd\n    group log\n    disabled\n    restart_period 4\n"
-                 "\non early-fs\n    start pbam00-trace-services\n    start pbam00-trace-crash\n";
+                 // logcat -e matches message text only. Keep graphics tags in an
+                 // independent small dump so terse Vulkan BAIL/loader errors survive.
+                 "\nservice pbam00-trace-graphics /system/bin/logcat -d -t 1600 -b main -b system -v monotonic -f /dev/pbam00-service-logs/graphics.txt -r 128 -n 1 "
+                 "RenderEngine:V vulkan:V Vulkan:V libEGL:V SwiftShader:V SurfaceFlinger:V GraphicBufferAllocator:V Gralloc4:V minigbm:V hwc-drm:V hwc3:V *:S\n"
+                 "    class core\n    user logd\n    group log\n    disabled\n    restart_period 2\n"
+                 "\non early-fs\n    start pbam00-trace-services\n    start pbam00-trace-crash\n    start pbam00-trace-graphics\n";
     }
     const char* old_mmc = "/dev/block/platform/soc/7824900.sdhci";
     const char* new_mmc = "/dev/block/platform/soc@0/7824900.mmc";

@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory(prefix='pbam00-journal-') as work:
         UUID(name.removeprefix('a5-pixelos-'))
         dest = obs/name
         dest.mkdir(exist_ok=True)
-        logs = re.findall(r'/((?:services|crash)\.txt(?:\.[0-9]+)?)/', debug(f'ls -p /{name}/android-logd'))
+        logs = re.findall(r'/((?:services|crash|graphics)\.txt(?:\.[0-9]+)?)/', debug(f'ls -p /{name}/android-logd'))
         index = {}
         early = re.findall(r'/(kmsg-[0-9]{2}\.txt|early-init|init|early-fs|fs|post-fs|late-fs|post-fs-data|boot|svc-[a-z]+|boot-completed)/', debug(f'ls -p /{name}'))
         for f in sorted(set(['first-stage.txt','selinux-init.txt','kmsg-00.txt','late-kernel.bin','boot-completed'] + early)) + ['android-logd/'+v for v in logs]:
