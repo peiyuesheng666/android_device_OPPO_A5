@@ -20,12 +20,15 @@ ap.add_argument('--unlimited-kmsg', action='store_true',
                 help='Keep userspace shutdown/fatal diagnostics in kmsg for this ACK probe')
 ap.add_argument('--boot-cpus', type=int, choices=(4, 8), default=8, help='Diagnostic CPU limit for the uninitialized PBAM00 second cluster')
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
+ap.add_argument('--cpu-clock-snapshot', action='store_true', help='Validate the exact A5 read-only clock snapshot DT node')
 ap.add_argument('--qsee-shm', action='store_true', help='Check the PBAM00 QSEE shared-memory DT addition')
 a = ap.parse_args()
 if a.policy_bundle and not a.graphics_bundle:
     ap.error('--policy-bundle requires --graphics-bundle')
 if a.init_execveat and not a.init_policy_log:
     ap.error('--init-execveat requires --init-policy-log')
+if a.cpu_clock_snapshot and not a.qsee_shm:
+    ap.error('--cpu-clock-snapshot requires --qsee-shm')
 if a.qsee_shm and not a.kernel_out:
     ap.error('--qsee-shm requires --kernel-out')
 prior, dest = a.prior.resolve(), a.dest.resolve()
@@ -88,6 +91,15 @@ if a.kernel_out:
                                  'reusable': []}.items():
                 assert [int(v, 16) for v in get('-t', 'x', str(path), pool, prop).split()] == values
             subprocess.run(['fdtput', '-r', str(path), pool], check=True)
+            if a.cpu_clock_snapshot:
+                clock = '/soc@0/cpu-clock-snapshot@b116000'
+                assert set(get('-p', str(path), clock).split()) == {'compatible', 'reg'}
+                assert not get('-l', str(path), clock)
+                assert get('-t', 's', str(path), clock, 'compatible') == 'oppo,pbam00-cpu-clock-snapshot'
+                assert [int(v,16) for v in get('-t','x',str(path),clock,'reg').split()] == [
+                    0xb116000,0x14,0xb111050,8,0xb011050,8,0xb1d1050,8]
+                subprocess.run(['fdtput','-r',str(path),clock],check=True)
+                m['read_only_cpu_clock_snapshot'] = True
             canonical = ['dtc', '-qqq', '-s', '-I', 'dtb', '-O', 'dtb']
             # Hash of the sorted LK tree from the previously verified display probe,
             # before adding the dedicated QSEE shared-memory pool.
