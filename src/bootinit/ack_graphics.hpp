@@ -68,10 +68,25 @@ bool PrepareAckResource(const unsigned char* cursor, const unsigned char* end,
     if (stored_fd < 0 || fstat(cache, &cache_stat) || fstat(stored_fd, &stored_stat) ||
         cache_stat.st_dev != stored_stat.st_dev || stored_stat.st_uid ||
         (stored_stat.st_mode & 0777) != 0700) return false;
+    // A previously archived resource may be only partly present. Account for
+    // every absent file even when the resource directory already exists.
+    uint64_t missing_bytes = created ? resource_bytes : 0;
+    if (!created) {
+        for (const auto& file : files) {
+            struct stat existing{};
+            const std::string relative = "upper/" + file.path;
+            if (fstatat(stored_fd, relative.c_str(), &existing, AT_SYMLINK_NOFOLLOW)) {
+                if (errno != ENOENT) return false;
+                missing_bytes += file.size;
+            } else if (!S_ISREG(existing.st_mode) || existing.st_size != static_cast<off_t>(file.size)) {
+                errno = EINVAL; return false;
+            }
+        }
+    }
     // Metadata services run without root and cannot use ext4 reserved blocks.
-    // Keep at least 16MiB of ordinary-user space after a fresh resource copy.
+    // Keep at least 16MiB of ordinary-user space after copying missing files.
     if (static_cast<uint64_t>(space.f_bavail) * space.f_bsize <
-            (created ? resource_bytes : 0) + 16 * 1024 * 1024) {
+            missing_bytes + 16 * 1024 * 1024) {
         if (created) rmdir(stored.c_str());
         errno = ENOSPC; return false;
     }
