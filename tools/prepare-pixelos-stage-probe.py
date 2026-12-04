@@ -18,6 +18,7 @@ ap.add_argument('--archived-cache-resources', type=Path, help='Host-verified cac
 ap.add_argument('--archived-bootlog', type=Path, help='Verified decode-bootlog archive directory; issue one exact old-bank ACK in first stage')
 ap.add_argument('--unlimited-kmsg', action='store_true',
                 help='Keep userspace shutdown/fatal diagnostics in kmsg for this ACK probe')
+ap.add_argument('--boot-cpus', type=int, choices=(4, 8), default=8, help='Diagnostic CPU limit for the uninitialized PBAM00 second cluster')
 ap.add_argument('--bootguard-seconds', type=int, choices=(80, 300), default=80)
 ap.add_argument('--qsee-shm', action='store_true', help='Check the PBAM00 QSEE shared-memory DT addition')
 a = ap.parse_args()
@@ -356,6 +357,13 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
         cmd+=' a5cachetrace=1'
     if a.unlimited_kmsg:
         cmd += ' printk.devkmsg=on'
+    if a.boot_cpus == 4:
+        # Preserve the 512-byte LK bootargs limit: ramoops ECC defaults to zero.
+        args = cmd.split()
+        assert args.count('ramoops.ecc=0') == 1
+        args.remove('ramoops.ecc=0')
+        cmd = ' '.join(args) + ' maxcpus=4'
+        m['diagnostic_maxcpus'] = 4
     assert len(cmd.encode('ascii')) < 512 and guard in cmd.split() and not any(t.startswith('rdinit=') for t in cmd.split())
     (tmp/'kernel').write_bytes(k); (tmp/'rd').write_bytes(packed)
     version='.'.join(str((osbits>>shift)&127) for shift in (25,18,11))
