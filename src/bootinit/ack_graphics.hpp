@@ -4,6 +4,8 @@
 #pragma once
 #include <cstdint>
 #include <vector>
+#include <sys/vfs.h>
+#include <linux/magic.h>
 
 #ifdef PBAM00_ACK_GRAPHICS_BUNDLE
 extern "C" const unsigned char pbam00_ack_graphics_start[];
@@ -45,13 +47,30 @@ bool PrepareAckGraphics(std::string& report) {
     }
     if (cursor != end) return false;
     const std::string& stage = ack_graphics_stage;
-    if (mkdir(stage.c_str(), 0700) ||
-        mount("tmpfs", stage.c_str(), "tmpfs", MS_NOSUID | MS_NODEV, "mode=0700,size=192m")) return false;
+    // ext4 stores the raw SELinux xattrs before policy loading. tmpfs inodes
+    // created here instead resolved to tmpfs:s0 after the first policy load.
+    // Reuse only this resource's private directory, checking each file's bytes.
+    const std::string stored = "/cache/a5-ack-graphics-" PBAM00_ACK_GRAPHICS_BUNDLE_SHA256;
+    android::base::unique_fd cache(open("/cache", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
+    struct statfs space{};
+    uint64_t resource_bytes = 0;
+    for (const auto& file : files) resource_bytes += file.size;
+    if (cache < 0 || fstatfs(cache, &space) || space.f_type != EXT4_SUPER_MAGIC) return false;
+    bool created = mkdir(stored.c_str(), 0700) == 0;
+    if (!created && errno != EEXIST) return false;
+    android::base::unique_fd stored_fd(open(stored.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
+    struct stat cache_stat{}, stored_stat{};
+    if (stored_fd < 0 || fstat(cache, &cache_stat) || fstat(stored_fd, &stored_stat) ||
+        cache_stat.st_dev != stored_stat.st_dev || stored_stat.st_uid ||
+        (stored_stat.st_mode & 0777) != 0700) return false;
+    if (created && static_cast<uint64_t>(space.f_bfree) * space.f_bsize < resource_bytes + 8 * 1024 * 1024) {
+        errno = ENOSPC; return false;
+    }
+    if (mkdir(stage.c_str(), 0700) || mount(stored.c_str(), stage.c_str(), nullptr, MS_BIND, nullptr)) return false;
     constexpr char stage_context[] = "u:object_r:overlayfs_file:s0";
     if (setxattr(stage.c_str(), "security.selinux", stage_context, sizeof(stage_context), 0)) return false;
-    const std::string upper = stage + "/upper", work = stage + "/work";
-    if (mkdir(upper.c_str(), 0755) || mkdir(work.c_str(), 0700)) return false;
-    if (setxattr(work.c_str(), "security.selinux", stage_context, sizeof(stage_context), 0)) return false;
+    const std::string upper = stage + "/upper";
+    if (mkdir(upper.c_str(), 0755) && errno != EEXIST) return false;
     auto label_dir = [&](const std::string& target, const std::string& original) {
         char label[256];
         ssize_t size = getxattr(original.c_str(), "security.selinux", label, sizeof(label));
@@ -65,13 +84,28 @@ bool PrepareAckGraphics(std::string& report) {
             if (mkdir(target.c_str(), 0755) && errno != EEXIST) return false;
             if (!label_dir(target, "/vendor/" + relative)) return false;
         }
-        android::base::unique_fd fd(open((upper + "/" + file.path).c_str(),
-            O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, file.mode));
-        if (fd < 0 || !android::base::WriteFully(fd, file.data, file.size) || fchmod(fd, file.mode) ||
-            fsetxattr(fd, "security.selinux", file.context.c_str(), file.context.size() + 1, 0)) return false;
+        const std::string target = upper + "/" + file.path;
+        android::base::unique_fd fd(open(target.c_str(), O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, file.mode));
+        if (fd < 0 && errno == EEXIST) {
+            fd.reset(open(target.c_str(), O_RDWR | O_NOFOLLOW | O_CLOEXEC));
+            struct stat existing{};
+            if (fd < 0 || fstat(fd, &existing) || !S_ISREG(existing.st_mode) ||
+                existing.st_dev != cache_stat.st_dev || existing.st_nlink != 1 ||
+                existing.st_size != static_cast<off_t>(file.size)) return false;
+            unsigned char buffer[16384];
+            for (size_t offset = 0; offset < file.size;) {
+                size_t wanted = std::min(sizeof(buffer), file.size - offset);
+                if (pread(fd, buffer, wanted, offset) != static_cast<ssize_t>(wanted) ||
+                    memcmp(buffer, file.data + offset, wanted)) { errno = EINVAL; return false; }
+                offset += wanted;
+            }
+        } else if (fd < 0 || !android::base::WriteFully(fd, file.data, file.size)) return false;
+        if (fchmod(fd, file.mode) || fsetxattr(fd, "security.selinux", file.context.c_str(),
+            file.context.size() + 1, 0) || fsync(fd)) return false;
     }
+    if (fsync(stored_fd) || syncfs(cache)) return false;
     ack_graphics_ready = true;
-    report += "native ACK graphics overlay staged, files=" + std::to_string(files.size()) +
+    report += "native ACK graphics ext4 xattrs staged, files=" + std::to_string(files.size()) +
         (renderer ? "; SwiftShader CPU diagnostic, GPU unverified\n" : "; external renderer\n");
     return true;
 }
@@ -95,7 +129,9 @@ bool AckGraphicsConfig(const char* path, const std::string& content) {
 }
 bool MountAckGraphics(std::string& report) {
     if (!ack_graphics_ready) return true;
-    const std::string options = "lowerdir=/vendor,upperdir=" + std::string(ack_graphics_stage) + "/upper,workdir=" + std::string(ack_graphics_stage) + "/work";
+    // Both layers are immutable while mounted; no writable overlay/work dir
+    // is needed for this startup diagnostic.
+    const std::string options = "lowerdir=" + std::string(ack_graphics_stage) + "/upper:/vendor";
     if (mount("overlay", "/vendor", "overlay", MS_RDONLY | MS_NOSUID | MS_NODEV, options.c_str())) return false;
     report += "native ACK graphics overlay mounted after configuration staging; no vendor child binds\n";
     return true;

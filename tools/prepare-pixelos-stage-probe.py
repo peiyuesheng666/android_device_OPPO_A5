@@ -264,7 +264,7 @@ with tempfile.TemporaryDirectory(prefix='a5-pixelos-stage-') as tmp:
             'pbam00_ack_graphics_end:\n.section .note.GNU-stack,"",@progbits\n')
         graphics_object = tmp/'graphics.o'
         subprocess.run([next(v for v in cc if Path(v).name in ('clang', 'clang++')), '--target=aarch64-linux-android', '-c', str(assembly), '-o', str(graphics_object)], check=True)
-        cc[-1:-1] = ['-DPBAM00_ACK_GRAPHICS_BUNDLE=1']
+        cc[-1:-1] = ['-DPBAM00_ACK_GRAPHICS_BUNDLE=1', '-DPBAM00_ACK_GRAPHICS_BUNDLE_SHA256='+json.dumps(sha(blob))]
         m['graphics_bundle_manifest_sha256'] = sha((bundle/'manifest.json').read_bytes())
         m['graphics_bundle_sha256'] = sha(blob)
         m['graphics_renderer'] = graphics_manifest['renderer']
