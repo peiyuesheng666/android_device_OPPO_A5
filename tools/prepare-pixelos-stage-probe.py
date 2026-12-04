@@ -174,6 +174,12 @@ if a.kernel_out:
                 assert get('-t', 's', str(path), gpu, 'status') == 'okay'
                 assert get('-t', 's', str(path), zap, 'firmware-name') == 'a506_zap.mdt'
                 assert get('-t', 'x', str(path), '/reserved-memory/zap@81800000', 'reg') == '0 81800000 0 2000'
+                legacy_gpu = '/soc/qcom,kgsl-3d0@1c00000'
+                assert get('-t', 's', str(path), legacy_gpu, 'status') == 'disabled'
+                assert get('-t', 's', str(path), legacy_gpu, 'compatible') == 'oppo,pbam00-lk-kgsl-placeholder'
+                subprocess.run(['fdtput', '-t', 's', str(path), legacy_gpu, 'compatible',
+                                'qcom,kgsl-3d0', 'qcom,kgsl-3d'], check=True)
+                m['adreno_legacy_discovery'] = 'disabled LK KGSL placeholder excluded from global MSM GPU search'
                 subprocess.run(['fdtput', '-t', 's', str(path), gpu, 'status', 'disabled'], check=True)
                 subprocess.run(['fdtput', '-d', str(path), zap, 'firmware-name'], check=True)
                 m['adreno_board'] = 'A5 Adreno506, upstream MSM/IOMMU/GCC/SDM450 OPPs; device-signed a506_zap.mdt'
