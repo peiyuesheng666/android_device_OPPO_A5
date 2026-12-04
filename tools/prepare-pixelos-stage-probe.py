@@ -168,6 +168,23 @@ if a.kernel_out:
             if a.adreno:
                 for option in ('CONFIG_DRM_MSM=y', 'CONFIG_QCOM_IOMMU=y', 'CONFIG_QCOM_SCM=y'):
                     assert option in config, option
+                # Built-in DRM requests PM4 before first-stage init can mount
+                # vendor. A missing early input stalls display startup for 60s.
+                firmware_manifest = kout/'a5-gpu-firmware-inputs.json'
+                firmware_data = firmware_manifest.read_bytes()
+                firmware_files = json.loads(firmware_data)['files']
+                names = {'qcom/a530_pm4.fw', 'qcom/a530_pfp.fw', 'a506_zap.mdt',
+                         'a506_zap.b00', 'a506_zap.b01', 'a506_zap.b02'}
+                assert {e['name'] for e in firmware_files} == names and len(firmware_files) == len(names)
+                assert 'CONFIG_EXTRA_FIRMWARE=' + json.dumps(' '.join(e['name'] for e in firmware_files)) in config
+                for entry in firmware_files:
+                    firmware = kout/'a5-gpu-firmware'/entry['name']
+                    assert not firmware.is_symlink()
+                    payload = firmware.read_bytes()
+                    assert len(payload) == entry['bytes'] and sha(payload) == entry['sha256']
+                    assert payload in image and entry['name'].encode() + b'\0' in image
+                m['gpu_builtin_firmware_manifest_sha256'] = sha(firmware_data)
+                m['gpu_builtin_firmware_files'] = firmware_files
                 gpu = '/soc@0/gpu@1c00000'
                 zap = gpu + '/zap-shader'
                 assert get('-t', 's', str(path), gpu, 'compatible') == 'qcom,adreno-506.0 qcom,adreno'
