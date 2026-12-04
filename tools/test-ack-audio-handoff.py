@@ -3,8 +3,10 @@
 """Host control-flow checks; build-ack-audio.py checks the actual target ABI."""
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
-source = Path(__file__).resolve().parents[1]/'src/ackaudio/primary_handoff.c'
+soundtrigger = '--soundtrigger' in sys.argv
+source = Path(__file__).resolve().parents[1]/('src/ackaudio/soundtrigger_handoff.c' if soundtrigger else 'src/ackaudio/primary_handoff.c')
 with tempfile.TemporaryDirectory(prefix='pbam00-audio-test-') as temporary:
     work = Path(temporary)
     (work/'hardware').mkdir()
@@ -65,7 +67,7 @@ int main(void){
     assert(handoff_open(&HMI,"audio_hw_if",&d)==123 && loads==prior_loads && forwards==2);
     mode=0; assert(handoff_open(&HMI,"audio_hw_if",&d)==-ENODEV && !d && forwards==2);
 }
-'''.replace('SOURCE',str(source)))
+'''.replace('SOURCE',str(source)).replace('audio_hw_if', 'sound_trigger_hw_if' if soundtrigger else 'audio_hw_if').replace('audio.primary.msm8953.so', 'sound_trigger.primary.msm8953.so' if soundtrigger else 'audio.primary.msm8953.so').replace('\"audio\"', '\"sound_trigger\"' if soundtrigger else '\"audio\"'))
     subprocess.run(['cc','-Wall','-Wextra','-Werror','-I'+str(work),str(work/'test.c'),'-pthread','-o',str(work/'test')],check=True)
     subprocess.run([work/'test'],check=True)
 print('ALSA absence, permissions, non-device, loader errors, genuine forwarding and retry checks passed')

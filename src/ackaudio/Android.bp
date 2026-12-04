@@ -9,3 +9,14 @@ cc_library_shared {
     shared_libs: ["libdl", "liblog"],
     cflags: ["-Wall", "-Wextra", "-Werror"],
 }
+
+cc_library_shared {
+    name: "sound_trigger.primary.pbam00_ack",
+    vendor: true,
+    relative_install_path: "hw",
+    compile_multilib: "both",
+    srcs: ["soundtrigger_handoff.c"],
+    header_libs: ["libhardware_headers"],
+    shared_libs: ["libdl", "liblog"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
