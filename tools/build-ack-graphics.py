@@ -126,11 +126,25 @@ for target, rel, bits in selected:
             assert len(links) == 1
             ld = shlex.split(links[0]['command'])
             assert not any(arg.startswith('@') or arg in ('&&', ';') for arg in ld)
-            ld.insert(1, str(temp/'loader.o'))
+            layout_source = adapter.with_name('lavapipe_ahb_layout.c')
+            image_object = next(t for t in targets if '/lavapipe_st/android_vendor_arm64_' in t
+                                and t.endswith('/lvp_image.o'))
+            image_command = subprocess.check_output([ninja, '-f', graph, '-t', 'commands', '-s',
+                                                     image_object], text=True).splitlines()
+            assert len(image_command) == 1
+            layout_cc = shlex.split(image_command[0])
+            assert layout_cc.pop(0) == 'PWD=/proc/self/cwd'
+            layout_cc[-1] = str(layout_source)
+            layout_cc[layout_cc.index('-o')+1] = str(temp/'ahb-layout.o')
+            layout_cc[layout_cc.index('-MF')+1] = str(temp/'ahb-layout.d')
+            subprocess.run(layout_cc, check=True)
+            ld[1:1] = [str(temp/'loader.o'), str(temp/'ahb-layout.o'),
+                       '-Wl,--wrap=lvp_BindImageMemory2']
             ld[ld.index('-o')+1] = str(temp/'vulkan.lvp.so')
             subprocess.run(ld, check=True)
             add(temp/'vulkan.lvp.so', rel, bits)
             a5_lavapipe = {'adapter_sha256': hashlib.sha256(adapter.read_bytes()).hexdigest(),
+                           'ahb_layout_sha256': hashlib.sha256(layout_source.read_bytes()).hexdigest(),
                            'formal_module': 'vulkan.lvp.pbam00',
                            'platform_link_target': target}
     else:
