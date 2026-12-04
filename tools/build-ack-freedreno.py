@@ -118,6 +118,15 @@ run([tools/(triple+'35-clang'), '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2'
 import_probe_record = dict(path=str(import_probe.relative_to(out)), bytes=import_probe.stat().st_size,
     sha256=hashlib.sha256(import_probe.read_bytes()).hexdigest(),
     source_sha256=hashlib.sha256(import_probe_source.read_bytes()).hexdigest())
+shared_iova_source = probe_source.with_name('msm_shared_iova_probe.c')
+shared_iova_probe = runtime/'msm-shared-iova-probe'
+run([tools/(triple+'35-clang'), '-std=c11', '-D_GNU_SOURCE',
+     '-Wall', '-Wextra', '-Werror', '-O2', '-static',
+     '-I', mesa/'include/drm-uapi', shared_iova_source, '-o', shared_iova_probe])
+shared_iova_probe_record = dict(path=str(shared_iova_probe.relative_to(out)),
+    bytes=shared_iova_probe.stat().st_size,
+    sha256=hashlib.sha256(shared_iova_probe.read_bytes()).hexdigest(),
+    source_sha256=hashlib.sha256(shared_iova_source.read_bytes()).hexdigest())
 def source_identity(path):
     def git(*args):
         return subprocess.check_output(['git', '-C', str(path), *args], text=True).strip()
@@ -127,4 +136,4 @@ def source_identity(path):
 (out/'build-manifest.json').write_text(json.dumps(dict(arch=a.arch, api=35, kernel_interface='upstream MSM DRM',
     source_script_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), files=files,
     sources=dict(mesa=source_identity(mesa), libdrm=source_identity(libdrm)),
-    gmem_patch=gmem_patch, gmem_probe=gmem_probe_record, import_probe=import_probe_record, probe=probe_record, platform_probe=platform_probe_record, android_stub_libraries='link inputs only; never deploy stubs', runtime_verified=False), indent=2)+'\n')
+    shared_iova_probe=shared_iova_probe_record, gmem_patch=gmem_patch, gmem_probe=gmem_probe_record, import_probe=import_probe_record, probe=probe_record, platform_probe=platform_probe_record, android_stub_libraries='link inputs only; never deploy stubs', runtime_verified=False), indent=2)+'\n')
