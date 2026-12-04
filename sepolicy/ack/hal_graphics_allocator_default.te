@@ -4,3 +4,7 @@
 allow hal_graphics_allocator_default graphics_device:chr_file { getattr open read write ioctl map };
 # DRM core and driver ioctls use the DRM (0x64) command family.
 allowxperm hal_graphics_allocator_default graphics_device:chr_file ioctl { 0x6400-0x64ff };
+
+# minigbm returns its memfd metadata region alongside the DRM buffer FD.
+# Mapper clients must map that shared region to import the real buffer.
+allow hal_graphics_allocator_client hal_graphics_allocator_default_tmpfs:file { getattr read write map };
