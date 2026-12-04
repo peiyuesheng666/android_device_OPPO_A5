@@ -107,13 +107,20 @@ if a.kernel_out:
                                  'reusable': []}.items():
                 assert [int(v, 16) for v in get('-t', 'x', str(path), pool, prop).split()] == values
             subprocess.run(['fdtput', '-r', str(path), pool], check=True)
+            if 'CONFIG_QCOM_TSENS=y' in config:
+                from ack_thermal import validate_thermal
+                m['soc_thermal'] = validate_thermal(path, config)
             if a.cpu_clock_snapshot:
                 clock = '/soc@0/cpu-clock-snapshot@b116000'
                 assert set(get('-p', str(path), clock).split()) == {'compatible', 'reg'}
                 assert not get('-l', str(path), clock)
                 assert get('-t', 's', str(path), clock, 'compatible') == 'oppo,pbam00-cpu-clock-snapshot'
-                assert [int(v,16) for v in get('-t','x',str(path),clock,'reg').split()] == [
-                    0xb116000,0x1c,0xb111050,8,0xb011050,8,0xb1d1050,8]
+                snapshot_regs = [int(v,16) for v in get('-t','x',str(path),clock,'reg').split()]
+                original_regs = [0xb116000,0x1c,0xb111050,8,0xb011050,8,0xb1d1050,8]
+                dvfs_regs = original_regs + [0xa4000,0x250,0xb1d2900,0x31c,0x19461d4,8]
+                assert snapshot_regs in (original_regs, dvfs_regs), 'unexpected clock/DVFS snapshot resource'
+                if snapshot_regs == dvfs_regs:
+                    m['read_only_cpu_dvfs_snapshot'] = 'CPR voltage/speed fields, SAW and MEM_ACC; no writes'
                 subprocess.run(['fdtput','-r',str(path),clock],check=True)
                 m['read_only_cpu_clock_snapshot'] = True
             if a.cpu_boot_clock:
