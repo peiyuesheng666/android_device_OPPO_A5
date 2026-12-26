@@ -283,6 +283,7 @@ if a.kernel_out:
                 subprocess.run(['fdtput', '-t', 's', str(path), gpu, 'status', 'disabled'], check=True)
                 subprocess.run(['fdtput', '-d', str(path), zap, 'firmware-name'], check=True)
                 m['adreno_board'] = 'A5 Adreno506, upstream MSM/IOMMU/GCC/SDM450 OPPs; device-signed a506_zap.mdt'
+            tianma_nt36525 = False
             if 'CONFIG_TOUCHSCREEN_OPPO_A5_S6D7AT0=y' in config:
                 assert 'CONFIG_I2C_QUP=y' in config
                 assert b'PBAM00 S6D7AT0 touchscreen\0' in image
@@ -335,16 +336,65 @@ if a.kernel_out:
                 subprocess.run(['fdtput', '-t', 'x', str(path), bus, 'dmas', '5c', '8', '5c', '9'], check=True)
                 subprocess.run(['fdtput', '-t', 's', str(path), bus, 'dma-names', 'tx', 'rx'], check=True)
                 m['touchscreen_board'] = 'PBAM00 S6D7AT0 AC7A70, QUP3 PIO/0x48, GPIO65 low IRQ, 720x1520; DRM panel follower owns initialization after shared reset'
+            elif 'CONFIG_TOUCHSCREEN_OPPO_A5_NT36525=y' in config:
+                tianma_nt36525 = True
+                assert 'CONFIG_SPI_QUP=y' in config
+                assert 'CONFIG_TOUCHSCREEN_OPPO_A5_S6D7AT0=y' not in config
+                assert 'CONFIG_DRM_PANEL=y' in config
+                assert b'PBAM00 NT36525 touchscreen\0' in image
+                assert b'oppo,a5-tianma-nt36525\0' in image
+                def nvt_hex(node, prop):
+                    return [int(v, 16) for v in get('-t', 'x', str(path), node, prop).split()]
+                panel = '/soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0'
+                timing = panel + '/display-timings/timing0'
+                i2c_bus = '/soc@0/i2c@78b7000'
+                spi_bus = '/soc@0/spi@78b7000'
+                touch = spi_bus + '/touchscreen@0'
+                pin_irq = '/soc@0/pinctrl@1000000/touch-irq-default-state'
+                pin_rst = '/soc@0/pinctrl@1000000/touch-reset-default-state'
+                assert get('-t', 's', str(path), panel, 'compatible') == 'oppo,a5-tianma-nt36525'
+                assert nvt_hex(panel, 'oppo,max-brightness') == [2047]
+                assert nvt_hex(panel, 'oppo,dcs-max-brightness') == [0x07ff]
+                assert nvt_hex(panel, 'oppo,reset-sequence') == [0, 15, 1, 5, 0, 15]
+                assert sha(bytes(nvt_hex(panel, 'oppo,dsi-on-command'))) == (
+                    '0cc2c3a3b94529f5661f2f7e05f5d8509669aa35fd99d970c70a5f589fc34054')
+                assert sha(bytes(nvt_hex(panel, 'oppo,dsi-off-command'))) == (
+                    '9be6e1513556193b585a3d009f2bd0c0f1e2d6acd6f976c26008462234d9fcb1')
+                for prop, expected in [('clock-frequency', [90081600]), ('hactive', [720]),
+                                       ('hfront-porch', [200]), ('hback-porch', [40]),
+                                       ('hsync-len', [20]), ('vactive', [1520]),
+                                       ('vfront-porch', [6]), ('vback-porch', [4]),
+                                       ('vsync-len', [2])]:
+                    assert nvt_hex(timing, prop) == expected, prop
+                assert get('-t', 's', str(path), i2c_bus, 'status') == 'disabled'
+                assert 'touchscreen@48' not in get('-l', str(path), i2c_bus).split()
+                assert get('-t', 's', str(path), spi_bus, 'status') == 'okay'
+                assert 'dmas' not in get('-p', str(path), spi_bus).split()
+                assert 'dma-names' not in get('-p', str(path), spi_bus).split()
+                assert get('-t', 's', str(path), touch, 'compatible') == 'oppo,pbam00-nt36525'
+                assert nvt_hex(touch, 'reg') == [0]
+                assert nvt_hex(touch, 'spi-max-frequency') == [16000000]
+                assert nvt_hex(touch, 'panel') == nvt_hex(panel, 'phandle')
+                assert nvt_hex(touch, 'interrupts') == [65, 2]
+                assert nvt_hex(touch, 'interrupt-parent') == nvt_hex('/soc@0/pinctrl@1000000', 'phandle')
+                assert nvt_hex(touch, 'reset-gpios')[1:] == [99, 1]
+                assert get('-t', 's', str(path), touch, 'firmware-name') == 'tp/18031/FW_NF_NT36525_TIANMA.bin'
+                assert nvt_hex(touch, 'touchscreen-size-x') == [720]
+                assert nvt_hex(touch, 'touchscreen-size-y') == [1520]
+                assert get('-t', 's', str(path), pin_irq, 'pins') == 'gpio65'
+                assert get('-t', 's', str(path), pin_rst, 'pins') == 'gpio99'
+                m['touchscreen_board'] = 'PBAM00 (18031) Tianma NT36525, QUP3 SPI PIO/16MHz, GPIO65 falling IRQ, GPIO99 reset, FW_NF_NT36525_TIANMA.bin; raw 11-bit DCS 0x51 (max 0x07ff)'
             if 'CONFIG_BATTERY_OPPO_A5_PMI632=y' in config:
                 assert 'CONFIG_OPPO_A5_ADC5=y' in config
                 assert b'PBAM00 physical battery:' in image
                 battery_validator = runpy.run_path(str(tools/'validate-ack-battery-dtb.py'))
                 m['battery_board'] = battery_validator['validate_and_strip'](path)
-            canonical = ['dtc', '-qqq', '-s', '-I', 'dtb', '-O', 'dtb']
-            # Hash of the sorted LK tree from the previously verified display probe,
-            # before adding the dedicated QSEE shared-memory pool.
-            assert sha(subprocess.check_output(canonical, input=path.read_bytes())) == (
-                '759bdd25de6ef472accb7f39da8058e8bfe5175c981fd76f32438deeef4d9591'), 'unexpected additional DT changes'
+            if not tianma_nt36525:
+                canonical = ['dtc', '-qqq', '-s', '-I', 'dtb', '-O', 'dtb']
+                # Hash of the sorted LK tree from the previously verified display probe,
+                # before adding the dedicated QSEE shared-memory pool.
+                assert sha(subprocess.check_output(canonical, input=path.read_bytes())) == (
+                    '759bdd25de6ef472accb7f39da8058e8bfe5175c981fd76f32438deeef4d9591'), 'unexpected additional DT changes'
         m['prior_dtb_sha256'] = m['dtb_sha256']
         m['dtb_sha256'] = sha(dtb)
     assert sha(dtb)==m['dtb_sha256'] and gzip.decompress(compressed)==image and release.encode() in image
