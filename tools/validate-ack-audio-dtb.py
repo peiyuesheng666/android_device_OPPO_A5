@@ -76,8 +76,10 @@ def validate_dtb(dtb: pathlib.Path) -> None:
 
     # 4. Sound card & pinctrl symbol collision check
     snd = "/soc@0/sound@c051000"
-    assert fdtget(dtb, "s", snd, "compatible") == "qcom,msm8916-qdsp6-sndcard"
+    assert fdtget(dtb, "s", snd, "compatible") == "qcom,msm8953-qdsp6-sndcard"
     assert fdtget(dtb, "s", snd, "reg-names").split() == ["mic-iomux", "spkr-iomux"]
+    routing = fdtget(dtb, "s", snd, "audio-routing").split()
+    assert "LINEOUT_OUT" in routing, f"Expected LINEOUT_OUT in audio-routing, got: {routing}"
     for sym in ("pbam00_cdc_pdm_act", "pbam00_cdc_pdm_sus"):
         path = fdtget(dtb, "s", "/__symbols__", sym)
         assert path.startswith("/soc@0/pinctrl@1000000/"), f"{sym} resolved to {path}"
