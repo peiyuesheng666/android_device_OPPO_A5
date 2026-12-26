@@ -383,7 +383,18 @@ if a.kernel_out:
                 assert nvt_hex(touch, 'touchscreen-size-y') == [1520]
                 assert get('-t', 's', str(path), pin_irq, 'pins') == 'gpio65'
                 assert get('-t', 's', str(path), pin_rst, 'pins') == 'gpio99'
-                m['touchscreen_board'] = 'PBAM00 (18031) Tianma NT36525, QUP3 SPI PIO/16MHz, GPIO65 falling IRQ, GPIO99 reset, FW_NF_NT36525_TIANMA.bin; raw 11-bit DCS 0x51 (max 0x07ff)'
+                assert 'CONFIG_BACKLIGHT_OPPO_A5_KTD3136=y' in config
+                i2c2_bus = '/soc@0/i2c@78b6000'
+                ktd = i2c2_bus + '/backlight@36'
+                assert get('-t', 's', str(path), i2c2_bus, 'status') == 'okay'
+                assert nvt_hex(i2c2_bus, 'clock-frequency') == [400000]
+                assert 'dmas' not in get('-p', str(path), i2c2_bus).split()
+                assert 'dma-names' not in get('-p', str(path), i2c2_bus).split()
+                assert get('-t', 's', str(path), ktd, 'compatible') == 'oppo,a5-ktd3136'
+                assert nvt_hex(ktd, 'reg') == [0x36]
+                assert nvt_hex(ktd, 'enable-gpios')[1:] == [46, 0]
+                assert nvt_hex(ktd, 'panel') == nvt_hex(panel, 'phandle')
+                m['touchscreen_board'] = 'PBAM00 (18031) Tianma NT36525, QUP3 SPI PIO/16MHz, GPIO65 falling IRQ, GPIO99 reset, FW_NF_NT36525_TIANMA.bin; raw 11-bit DCS 0x51 (max 0x07ff) + KTD3136 I2C2@0x36 GPIO46 PWM backlight'
             if 'CONFIG_BATTERY_OPPO_A5_PMI632=y' in config:
                 assert 'CONFIG_OPPO_A5_ADC5=y' in config
                 assert b'PBAM00 physical battery:' in image
